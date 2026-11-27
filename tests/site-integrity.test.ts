@@ -206,6 +206,7 @@ describe('liens et ressources', () => {
     for (const name of [
       'florie-portrait',
       'florie-accueil',
+      'dossier-compte-rendu',
       'balancetest',
       'nature-phyto',
       'marche-foret',
@@ -273,6 +274,14 @@ describe('cadre suisse', () => {
     expect(html).toMatch(/Le tarif de <span[^>]*>CHF/);
     expect(html).toMatch(/100\.–<\/span> \(<span[^>]*>110/);
     expect(html).toMatch(/110(&nbsp;| )euros/);
+  });
+
+  // Le vrai compte rendu a remplace l'emplacement vide [Florie, 2026-11-27]
+  it('montre un compte rendu sur la page accompagnement', () => {
+    const html = pageFor('/accompagnement/')!.html;
+    expect(html).toContain('/images/dossier-compte-rendu.avif');
+    expect(html).toContain('/images/dossier-compte-rendu.jpg');
+    expect(html).not.toContain('media-slot');
   });
 
   // Un prix ne se coupe jamais : ni entre le nombre et sa monnaie, ni dans

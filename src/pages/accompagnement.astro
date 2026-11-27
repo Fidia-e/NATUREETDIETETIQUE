@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
-import MediaSlot from '../components/MediaSlot.astro';
+import Photo from '../components/Photo.astro';
 
 const stages = [
   {
@@ -94,7 +94,16 @@ const includes = [
         </p>
       </div>
 
-      <MediaSlot label="Photo du dossier remis après l'état des lieux" ratio="4 / 3" />
+      {/* Un vrai compte rendu, sans nom ni date [Florie, 2026-11-27] */}
+      <figure class="includes__sample">
+        <Photo
+          name="dossier-compte-rendu"
+          alt="Première page d'un compte rendu de BalanceTest : la synthèse des résultats et le tableau des six indicateurs, avec leur classement"
+          width={800}
+          height={616}
+        />
+        <figcaption>La première page d'un compte rendu, sans nom ni date.</figcaption>
+      </figure>
     </div>
   </section>
 
@@ -190,6 +199,17 @@ const includes = [
     grid-template-columns: 1.2fr 0.8fr;
     gap: var(--space-xl);
     align-items: center;
+  }
+
+  .includes__sample {
+    margin: 0;
+  }
+
+  .includes__sample figcaption {
+    margin-top: var(--space-xs);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-align: center;
   }
 
   .includes__list {
