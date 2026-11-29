@@ -205,6 +205,7 @@ describe('liens et ressources', () => {
   it('sert chaque photo en AVIF et en JPEG', () => {
     for (const name of [
       'florie-portrait',
+      'florie-montagne',
       'florie-accueil',
       'dossier-compte-rendu',
       'balancetest',
@@ -274,6 +275,13 @@ describe('cadre suisse', () => {
     expect(html).toMatch(/Le tarif de <span[^>]*>CHF/);
     expect(html).toMatch(/100\.–<\/span> \(<span[^>]*>110/);
     expect(html).toMatch(/110(&nbsp;| )euros/);
+  });
+
+  // La photo en montagne accompagne le recit [Fidia, 2026-11-29]
+  it('montre Florie en montagne sur la page mon histoire', () => {
+    const html = pageFor('/mon-histoire/')!.html;
+    expect(html).toContain('/images/florie-montagne.avif');
+    expect(html).toContain('/images/florie-montagne.jpg');
   });
 
   // Le vrai compte rendu a remplace l'emplacement vide [Florie, 2026-11-27]
