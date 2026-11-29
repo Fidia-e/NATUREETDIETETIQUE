@@ -206,6 +206,7 @@ describe('liens et ressources', () => {
     for (const name of [
       'florie-portrait',
       'florie-accueil',
+      'dossier-compte-rendu',
       'balancetest',
       'nature-phyto',
       'marche-foret',
@@ -273,6 +274,14 @@ describe('cadre suisse', () => {
     expect(html).toMatch(/Le tarif de <span[^>]*>CHF/);
     expect(html).toMatch(/100\.–<\/span> \(<span[^>]*>110/);
     expect(html).toMatch(/110(&nbsp;| )euros/);
+  });
+
+  // Le vrai compte rendu a remplace l'emplacement vide [Florie, 2026-11-27]
+  it('montre un compte rendu sur la page accompagnement', () => {
+    const html = pageFor('/accompagnement/')!.html;
+    expect(html).toContain('/images/dossier-compte-rendu.avif');
+    expect(html).toContain('/images/dossier-compte-rendu.jpg');
+    expect(html).not.toContain('media-slot');
   });
 
   // Un prix ne se coupe jamais : ni entre le nombre et sa monnaie, ni dans
@@ -804,6 +813,20 @@ describe('le calendrier de rendez-vous', () => {
     const legal = pageFor('/mentions-legales/')!.html;
     expect(legal, 'le sous-traitant n\u2019est pas nomme').toContain('Calendly');
     expect(legal, 'la reserve sur la mesure manque').toMatch(/n.inclut pas/);
+  });
+
+  /*
+   * Les 15 minutes se passent en visio, par le lien Zoom joint au rendez-vous
+   * Calendly [Fidia, 2026-11-27]. Zoom recoit donc aussi des donnees, et
+   * aucune page ne doit promettre un appel telephonique.
+   */
+  it('parle de visio, et nomme Zoom dans les mentions legales', () => {
+    const legal = pageFor('/mentions-legales/')!.html;
+    expect(legal, 'Zoom n\u2019est pas nomme').toContain('Zoom Video Communications');
+
+    for (const page of pages) {
+      expect(page.html, `${page.url} promet un appel`).not.toMatch(/minutes au t\u00e9l\u00e9phone/);
+    }
   });
 });
 
