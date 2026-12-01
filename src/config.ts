@@ -51,12 +51,12 @@ export const balanceVideoUrl: string | null =
   'https://www.zinzinoplay.com/embedded/assets/297?language=fr';
 
 /**
- * Destination des bilans remplis dans le quiz.
- * Attendu : une URL qui accepte un POST JSON (Brevo, Formspree, fonction
- * serverless...). Tant qu'elle vaut null, le bilan est envoye par le client de
- * messagerie du visiteur, sans transiter par un tiers.
+ * Destination des bilans remplis dans le quiz : le serveur du site, qui les
+ * garde chiffres pour l'espace admin de Florie (public/api/bilans.php)
+ * [Fidia, 2026-12-01]. A null, le bilan repartirait par la messagerie du
+ * visiteur.
  */
-export const leadEndpoint: string | null = null;
+export const leadEndpoint: string | null = '/api/bilans.php?action=envoyer';
 
 /**
  * Destination du formulaire de contact.

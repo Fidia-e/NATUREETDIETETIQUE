@@ -134,6 +134,8 @@ export interface LeadPayload {
   email: string;
   /** Numero a rappeler : c'est la demande meme du formulaire. */
   telephone: string;
+  /** Le serveur refuse un bilan sans consentement explicite. */
+  consentement: true;
   envoyeLe: string;
   synthese: { axe: string; niveau: number }[];
   reponses: { question: string; reponse: string }[];

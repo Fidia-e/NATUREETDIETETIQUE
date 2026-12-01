@@ -158,6 +158,7 @@ describe('payloadToText', () => {
       prenom: 'Camille',
       telephone: '+41 79 000 00 00',
       email: 'camille@example.ch',
+      consentement: true,
       envoyeLe: '2026-01-01T00:00:00.000Z',
       synthese: [{ axe: 'Énergie', niveau: 75 }],
       reponses: [{ question: 'Dormez-vous bien ?', reponse: 'Non' }],

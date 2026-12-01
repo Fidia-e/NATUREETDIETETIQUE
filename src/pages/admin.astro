@@ -1,7 +1,8 @@
 ---
 /*
- * Back-office du blog. Toute la logique serveur est dans public/api/blog.php ;
- * cette page n'est qu'un formulaire. Elle garde le gabarit du site, donc son
+ * L'espace de Florie : les bilans recus du quiz (public/api/bilans.php) et
+ * les articles du blog (public/api/blog.php). Cette page n'est qu'une
+ * interface, toute la logique est cote serveur. Elle garde le gabarit du site, donc son
  * pied de page et sa signature, et reste hors des moteurs de recherche.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -10,8 +11,8 @@ import { practitioner, site } from '../config';
 ---
 
 <BaseLayout
-  title="Espace de rédaction"
-  description={`L'espace où ${practitioner.firstName} écrit et publie les articles du blog ${site.name}. Accès réservé.`}
+  title="Mon espace"
+  description={`L'espace où ${practitioner.firstName} lit les bilans reçus et publie les articles du blog ${site.name}. Accès réservé.`}
 >
   <Fragment slot="head">
     <meta name="robots" content="noindex, nofollow" />
@@ -19,7 +20,7 @@ import { practitioner, site } from '../config';
 
   <div class="container admin" data-site-url={Astro.site?.origin}>
     <div class="admin-row">
-      <h1>Espace de rédaction</h1>
+      <h1>Mon espace</h1>
       <button class="button button--ghost" type="button" id="logout" hidden>Se déconnecter</button>
     </div>
 
@@ -36,6 +37,23 @@ import { practitioner, site } from '../config';
       </div>
       <button class="button button--primary" type="submit">Entrer</button>
     </form>
+
+    {/* ---- Les deux rubriques, une fois connectée ---- */}
+    <nav class="admin-tabs" id="tabs" aria-label="Rubriques" hidden>
+      <button class="admin-tab" type="button" id="tab-bilans">Bilans reçus</button>
+      <button class="admin-tab" type="button" id="tab-articles">Mes articles</button>
+    </nav>
+
+    {/* ---- Bilans reçus du quiz [Fidia, 2026-12-01, « elle est nulle en
+         informatique, il faut lui simplifier au maximum »] ---- */}
+    <section id="bilans-view" hidden>
+      <h2>Bilans reçus</h2>
+      <p class="admin-hint">
+        Les bilans remplis sur le site arrivent ici, le plus récent en haut.
+        Ils s'effacent tout seuls au bout d'un an.
+      </p>
+      <ul class="admin-bilans" id="bilans"></ul>
+    </section>
 
     {/* ---- Liste des articles ---- */}
     <section id="list-view" hidden>
@@ -326,6 +344,113 @@ import { practitioner, site } from '../config';
     margin-bottom: var(--space-sm);
   }
 
+  /* ---- Les deux rubriques ---- */
+  .admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-md);
+  }
+
+  .admin-tab {
+    min-height: 2.75rem;
+    padding: 0.4rem 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* La rubrique ouverte est soulignée, comme le lien actif du menu */
+  .admin-tab[aria-current='page'] {
+    color: var(--color-green-deep);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+  }
+
+  /* ---- Bilans reçus ---- */
+  .admin-bilans {
+    display: grid;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-bilan {
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .admin-bilan__name {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    color: var(--color-green-deep);
+  }
+
+  .admin-bilan__date {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .admin-bilan__contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  /* Une adresse e-mail longue passe a la ligne au lieu de deborder */
+  .admin-bilan__contact .button {
+    overflow-wrap: anywhere;
+  }
+
+  .admin-bilan__summary {
+    display: grid;
+    gap: var(--space-2xs);
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-bilan__summary strong {
+    font-weight: 600;
+  }
+
+  .admin-bilan summary {
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    color: var(--color-green-deep);
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .admin-bilan dl {
+    display: grid;
+    gap: var(--space-xs);
+    margin: var(--space-xs) 0 0;
+  }
+
+  .admin-bilan dt {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .admin-bilan dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .admin-bilan > .admin-link {
+    justify-self: start;
+  }
+
   .admin-articles {
     display: grid;
     gap: var(--space-xs);
@@ -566,6 +691,17 @@ import { practitioner, site } from '../config';
     type Check,
     type FaqItem,
   } from '../lib/article-rules';
+  import { FLAG_THRESHOLD, STRONG_THRESHOLD } from '../lib/quiz-scoring';
+
+  interface Bilan {
+    id: string;
+    recu: string;
+    prenom: string;
+    email: string;
+    telephone: string;
+    synthese: { axe: string; niveau: number }[];
+    reponses: { question: string; reponse: string }[];
+  }
 
   interface Article {
     slug: string;
@@ -585,10 +721,16 @@ import { practitioner, site } from '../config';
   }
 
   const API = '/api/blog.php';
+  const BILANS_API = '/api/bilans.php';
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
   const siteUrl = document.querySelector<HTMLElement>('.admin')?.dataset.siteUrl ?? '';
-  const views = { login: $('login-view'), list: $('list-view'), editor: $('editor-view') };
+  const views = {
+    login: $('login-view'),
+    bilans: $('bilans-view'),
+    list: $('list-view'),
+    editor: $('editor-view'),
+  };
   const notice = $('notice');
   const faqList = $('faq');
   const fields = {
@@ -619,8 +761,8 @@ import { practitioner, site } from '../config';
 
   // ---- Échanges avec le serveur ------------------------------------
 
-  async function api(action: string, body?: object) {
-    const response = await fetch(`${API}?action=${action}`, {
+  async function api(action: string, body?: object, endpoint = API) {
+    const response = await fetch(`${endpoint}?action=${action}`, {
       method: body ? 'POST' : 'GET',
       headers: body ? { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf } : {},
       body: body ? JSON.stringify(body) : undefined,
@@ -645,7 +787,112 @@ import { practitioner, site } from '../config';
   function show(view: keyof typeof views) {
     Object.entries(views).forEach(([name, element]) => (element.hidden = name !== view));
     $('logout').hidden = view === 'login';
+    $('tabs').hidden = view === 'login';
+    // La rubrique ouverte : les bilans, ou les articles (liste comme rédaction)
+    const current = view === 'bilans' ? 'tab-bilans' : 'tab-articles';
+    for (const tab of ['tab-bilans', 'tab-articles']) {
+      if (tab === current) $(tab).setAttribute('aria-current', 'page');
+      else $(tab).removeAttribute('aria-current');
+    }
     window.scrollTo(0, 0);
+  }
+
+  // ---- Bilans reçus -------------------------------------------------
+
+  /** Un élément et son texte. textContent seulement : ces textes viennent du public. */
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}) =>
+    Object.assign(document.createElement(tag), props);
+
+  /** Des mots plutôt qu'un pourcentage, avec les seuils du compte rendu du quiz. */
+  const levelWords = (level: number) =>
+    level >= STRONG_THRESHOLD * 100
+      ? 'beaucoup de signes'
+      : level >= FLAG_THRESHOLD * 100
+        ? 'quelques signes'
+        : 'peu de signes';
+
+  const receivedOn = (iso: string) => {
+    const date = new Date(iso);
+    const day = date.toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' });
+    const time = date.toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+    return `Reçu le ${day} à ${time}`;
+  };
+
+  function renderBilan(bilan: Bilan) {
+    const item = el('li', { className: 'admin-bilan' });
+
+    const head = el('div');
+    head.append(
+      el('p', { className: 'admin-bilan__name', textContent: bilan.prenom }),
+      el('p', { className: 'admin-bilan__date', textContent: receivedOn(bilan.recu) })
+    );
+
+    // Appeler ou écrire d'un geste, depuis le téléphone comme depuis l'ordinateur.
+    const contact = el('div', { className: 'admin-bilan__contact' });
+    contact.append(
+      el('a', {
+        className: 'button button--primary',
+        href: `tel:${bilan.telephone.replace(/[^0-9+]/g, '')}`,
+        textContent: `Appeler le ${bilan.telephone}`,
+      }),
+      el('a', {
+        className: 'button button--ghost',
+        href: `mailto:${bilan.email}`,
+        textContent: `Écrire à ${bilan.email}`,
+      })
+    );
+
+    const summary = el('ul', { className: 'admin-bilan__summary' });
+    summary.append(
+      ...bilan.synthese.map((axis) => {
+        const line = el('li');
+        line.append(el('strong', { textContent: `${axis.axe} : ` }), levelWords(axis.niveau));
+        return line;
+      })
+    );
+
+    const details = el('details');
+    const answers = el('dl');
+    bilan.reponses.forEach((answer) =>
+      answers.append(el('dt', { textContent: answer.question }), el('dd', { textContent: answer.reponse }))
+    );
+    details.append(el('summary', { textContent: 'Voir toutes ses réponses' }), answers);
+
+    item.append(
+      head,
+      contact,
+      summary,
+      details,
+      linkButton('Supprimer ce bilan', () => removeBilan(bilan))
+    );
+    return item;
+  }
+
+  async function loadBilans() {
+    show('bilans');
+    const list = $('bilans');
+    list.replaceChildren(el('li', { textContent: 'Chargement des bilans…' }));
+    try {
+      const { bilans } = (await api('list', undefined, BILANS_API)) as { bilans: Bilan[] };
+      list.replaceChildren(...bilans.map(renderBilan));
+      if (bilans.length === 0) {
+        list.append(el('li', { textContent: 'Aucun bilan reçu pour le moment.' }));
+      }
+    } catch (error) {
+      list.replaceChildren();
+      say((error as Error).message, true);
+    }
+  }
+
+  async function removeBilan(bilan: Bilan) {
+    if (!confirm(`Supprimer définitivement le bilan de ${bilan.prenom} ?`)) return;
+    try {
+      await api('delete', { id: bilan.id }, BILANS_API);
+      say('Bilan supprimé.');
+      await loadBilans();
+    } catch (error) {
+      say((error as Error).message, true);
+    }
   }
 
   // ---- Liste --------------------------------------------------------
@@ -941,10 +1188,23 @@ import { practitioner, site } from '../config';
         return;
       }
       say('');
-      await loadList();
+      await loadBilans();
     } catch (error) {
       say((error as Error).message, true);
     }
+  });
+
+  $('tab-bilans').addEventListener('click', () => {
+    if (dirty && !confirm('Quitter sans enregistrer ce texte ?')) return;
+    dirty = false;
+    say('');
+    loadBilans();
+  });
+  $('tab-articles').addEventListener('click', () => {
+    if (!views.editor.hidden && dirty && !confirm('Revenir à la liste sans enregistrer ce texte ?')) return;
+    dirty = false;
+    say('');
+    loadList().catch((error) => say((error as Error).message, true));
   });
 
   $('logout').addEventListener('click', async () => {
@@ -1003,7 +1263,7 @@ import { practitioner, site } from '../config';
   api('session')
     .then(async (session) => {
       csrf = session.csrf ?? '';
-      if (session.authenticated) await loadList();
+      if (session.authenticated) await loadBilans();
       else show('login');
     })
     .catch((error) => {

@@ -260,6 +260,7 @@ export function initFunnel(root: HTMLElement, options: FunnelOptions): void {
       prenom,
       email,
       telephone,
+      consentement: true,
       envoyeLe: now().toISOString(),
       synthese: snapshot.scored.map((axis) => ({
         axe: axis.name,

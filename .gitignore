@@ -19,6 +19,8 @@ pnpm-debug.log*
 
 # secrets : le fichier de configuration du back-office ne part jamais sur GitHub
 public/api/config.php
+# ni la cle qui chiffre les bilans du quiz, creee sur le serveur au premier bilan
+public/api/bilans-cle.php
 
 # macOS-specific files
 .DS_Store

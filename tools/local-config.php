@@ -8,4 +8,10 @@ return [
     'github_repo' => 'local/natureetdietetique',
     'github_branch' => 'main',
     'github_api' => 'http://localhost:' . (getenv('BO_PORT') ?: '4400') . '/mock-github',
+    // Les bilans d'essai, leur clé et l'e-mail d'alerte restent dans le
+    // dossier temporaire : aucun e-mail ne part pour de vrai.
+    'bilans_dir' => sys_get_temp_dir() . '/nd-bilans',
+    'bilans_key_file' => sys_get_temp_dir() . '/nd-bilans-cle.php',
+    'bilans_notify' => 'florie@example.test',
+    'bilans_mail_log' => sys_get_temp_dir() . '/nd-bilans-mails.txt',
 ];
