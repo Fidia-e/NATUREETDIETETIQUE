@@ -3,6 +3,7 @@ import {
   FLAG_THRESHOLD,
   STRONG_THRESHOLD,
   headlineFor,
+  isUnderweight,
   levelFor,
   overallRatio,
   payloadToText,
@@ -107,17 +108,32 @@ describe('visibleAxes', () => {
 });
 
 describe('headlineFor', () => {
+  // Les titres ont change avec les textes reecrits dans la voix de Florie
+  // [Fidia, 2026-12-01] : les seuils, eux, n'ont pas bouge.
   it('choisit le ton selon le niveau general', () => {
-    expect(headlineFor(0).title).toBe('Un terrain déjà solide');
-    expect(headlineFor(0.3).title).toContain('Quelques signaux');
-    expect(headlineFor(0.9).title).toContain('plusieurs signaux');
+    expect(headlineFor(0).title).toBe('Votre corps vous laisse plutôt tranquille');
+    expect(headlineFor(0.3).title).toBe('Plusieurs petites choses reviennent');
+    expect(headlineFor(0.9).title).toBe('Je lis beaucoup de fatigue dans vos réponses');
   });
 
   it('bascule exactement aux seuils annonces', () => {
-    expect(headlineFor(0.199).title).toBe('Un terrain déjà solide');
-    expect(headlineFor(0.2).title).toContain('Quelques signaux');
-    expect(headlineFor(0.449).title).toContain('Quelques signaux');
-    expect(headlineFor(0.45).title).toContain('plusieurs signaux');
+    expect(headlineFor(0.199).title).toBe('Votre corps vous laisse plutôt tranquille');
+    expect(headlineFor(0.2).title).toBe('Plusieurs petites choses reviennent');
+    expect(headlineFor(0.449).title).toBe('Plusieurs petites choses reviennent');
+    expect(headlineFor(0.45).title).toBe('Je lis beaucoup de fatigue dans vos réponses');
+  });
+
+  /*
+   * Le test de Florie a 40 kg lui avait valu un compte rendu enthousiaste
+   * [Florie, 2026-11-27]. Un poids bas prend le pas sur tout le reste, meme
+   * quand toutes les autres reponses vont bien.
+   */
+  it('ne se rejouit jamais d\u2019un poids bas', () => {
+    for (const value of [0, 0.3, 0.9]) {
+      const headline = headlineFor(value, { underweight: true });
+      expect(headline.intro).toContain('poids semble plutôt bas');
+      expect(headline.title).not.toBe('Votre corps vous laisse plutôt tranquille');
+    }
   });
 
   it('donne toujours un titre et une introduction non vides', () => {
@@ -210,5 +226,30 @@ describe('donnees du questionnaire', () => {
       expect(axis.high.length).toBeGreaterThan(30);
       expect(axis.low.length).toBeGreaterThan(10);
     }
+  });
+});
+
+describe('isUnderweight', () => {
+  it('reconnait le test de Florie : 40 kg', () => {
+    expect(isUnderweight(165, 40)).toBe(true);
+    expect(isUnderweight(165, 40, 61)).toBe(true);
+  });
+
+  it('ne s\u2019alarme pas d\u2019un poids dans la norme', () => {
+    expect(isUnderweight(165, 60)).toBe(false);
+    expect(isUnderweight(180, 90)).toBe(false);
+  });
+
+  it('bascule a un indice de 18,5', () => {
+    // 1,70 m : 18,5 x 1,70 x 1,70 = 53,465 kg
+    expect(isUnderweight(170, 53.4)).toBe(true);
+    expect(isUnderweight(170, 53.5)).toBe(false);
+  });
+
+  it('ne conclut rien sans taille ni poids, ni avant 18 ans', () => {
+    expect(isUnderweight(0, 40)).toBe(false);
+    expect(isUnderweight(165, 0)).toBe(false);
+    expect(isUnderweight(Number.NaN, 40)).toBe(false);
+    expect(isUnderweight(160, 40, 15)).toBe(false);
   });
 });

@@ -198,8 +198,65 @@ describe('compte rendu', () => {
 
     expect(
       h.root.querySelector('[data-report-title]')!.textContent
-    ).toBe('Un terrain déjà solide');
+    ).toBe('Votre corps vous laisse plutôt tranquille');
     expect(h.root.querySelectorAll('.report__axis')).toHaveLength(1);
+  });
+
+  /** Remplit les questions, puis le contexte, avant d'afficher le compte rendu. */
+  function withContext(h: Harness, pick: 'neutre' | 'marquee', context: Record<string, string>) {
+    for (let i = 0; i < QUESTION_STEPS; i++) {
+      answerStep(h, i, pick);
+      h.next.click();
+    }
+    for (const [name, value] of Object.entries(context)) {
+      h.sections[CONTEXT_STEP].querySelector<HTMLInputElement>(`[name="${name}"]`)!.value = value;
+    }
+    h.next.click();
+  }
+
+  // Le test de Florie a 40 kg [Florie, 2026-11-27]
+  it('ne felicite pas une personne au poids bas, meme si tout va bien', () => {
+    const h = mount();
+    withContext(h, 'neutre', { taille: '165', poids: '40' });
+
+    expect(h.root.querySelector('[data-report-title]')!.textContent).toBe(
+      'J’aimerais en parler avec vous'
+    );
+    expect(h.root.querySelector('[data-report-intro]')!.textContent).toContain(
+      'poids semble plutôt bas'
+    );
+  });
+
+  it('garde le ton habituel pour un poids dans la norme', () => {
+    const h = mount();
+    withContext(h, 'neutre', { taille: '165', poids: '60' });
+
+    expect(h.root.querySelector('[data-report-title]')!.textContent).toBe(
+      'Votre corps vous laisse plutôt tranquille'
+    );
+  });
+
+  it('tend la main quand le moral est difficile, pas autrement', () => {
+    const calm = mount();
+    completeAll(calm, 'neutre');
+    expect(calm.root.querySelector<HTMLElement>('[data-report-mood]')!.hidden).toBe(true);
+
+    const heavy = mount();
+    completeAll(heavy, 'marquee');
+    const mood = heavy.root.querySelector<HTMLElement>('[data-report-mood]')!;
+    expect(mood.hidden).toBe(false);
+    expect(mood.textContent).toContain('La Main Tendue');
+    expect(mood.querySelector('a')!.getAttribute('href')).toBe('tel:143');
+  });
+
+  it('invite toujours aux quinze minutes, signe Florie', () => {
+    const h = mount();
+    completeAll(h, 'neutre');
+    const invite = h.root.querySelector('.report__invite')!;
+    expect(invite.textContent).toContain('15 minutes en visio');
+    expect(invite.textContent).toContain('sans engagement');
+    expect(invite.querySelector('a')!.getAttribute('href')).toBe('/rendez-vous/');
+    expect(h.root.querySelector('.report__signature')!.textContent).toContain('Florie');
   });
 
   it('commente les cinq axes quand tout est au rouge', () => {
@@ -208,7 +265,7 @@ describe('compte rendu', () => {
 
     expect(
       h.root.querySelector('[data-report-title]')!.textContent
-    ).toContain('plusieurs signaux');
+    ).toBe('Je lis beaucoup de fatigue dans vos réponses');
     expect(h.root.querySelectorAll('.report__axis')).toHaveLength(axes.length);
     expect(
       [...h.root.querySelectorAll('.report__level')].map((el) => el.textContent)

@@ -215,35 +215,36 @@ export const steps: Step[] = [
   },
 ];
 
+/** Ce que chaque axe dit, dans la voix de Florie [Fidia, 2026-12-01]. */
 export const axes: AxisCopy[] = [
   {
     key: 'energie',
     name: 'Énergie et récupération',
-    high: "Votre sommeil ne joue plus son rôle de réparation. C'est le premier point sur lequel travailler, parce qu'il conditionne tous les autres : on ne change pas ses habitudes alimentaires en étant épuisé.",
-    low: 'Votre récupération tient la route. C’est un appui solide pour le reste.',
+    high: "Votre sommeil ne vous répare plus vraiment, et la fatigue vous suit dans la journée. C'est souvent par là que je commence : on ne change rien à son assiette quand on est épuisé.",
+    low: 'Votre sommeil vous soutient bien. C’est une vraie force pour la suite.',
   },
   {
     key: 'inflammation',
     name: 'Douleurs et terrain inflammatoire',
-    high: "Douleurs diffuses, maux de tête et frilosité dessinent ensemble un terrain qu'il vaut la peine de mesurer. C'est exactement ce que regarde un bilan en acides gras.",
-    low: 'Peu de signaux de ce côté, et c’est une bonne nouvelle.',
+    high: "Des douleurs qui vont et viennent, des maux de tête, le froid qui vous saisit : ensemble, ces signes racontent quelque chose. Ils valent la peine d'être mesurés.",
+    low: 'Peu de douleurs de ce côté, tant mieux.',
   },
   {
     key: 'digestion',
     name: 'Digestion et élimination',
-    high: "Votre digestion demande de l'attention. C'est souvent là que les résultats arrivent le plus vite, parce que les leviers sont concrets et se voient en quelques semaines.",
-    low: 'Votre digestion ne vous encombre pas au quotidien.',
+    high: "Votre digestion vous pèse. C'est souvent là que le mieux arrive le plus vite : quelques ajustements concrets se sentent en quelques semaines.",
+    low: 'Votre digestion se fait oublier, et c’est très bien ainsi.',
   },
   {
     key: 'cellules',
     name: 'Peau, cheveux et poids',
-    high: "Une peau sèche, des cheveux fragiles et un poids qui ne bouge pas malgré vos efforts : ces trois signes parlent de la qualité des matériaux disponibles pour vos cellules.",
-    low: 'Rien d’alarmant sur ce terrain.',
+    high: "Une peau sèche, des cheveux fragiles, un poids qui résiste : votre corps manque peut-être de bons matériaux pour se renouveler. C'est quelque chose qu'on peut regarder ensemble.",
+    low: 'Rien de particulier à signaler de ce côté.',
   },
   {
     key: 'moral',
     name: 'Moral et activité',
-    high: "Le moral et le mouvement se tirent l'un l'autre, dans les deux sens. Remettre un peu d'activité, même modeste, est souvent le levier le plus rentable.",
-    low: 'Votre moral et votre activité physique vous soutiennent.',
+    high: "Le moral et le corps avancent ensemble : quand l'un fatigue, l'autre suit. Bouger un peu, même doucement, aide souvent les deux à repartir.",
+    low: 'Votre moral et votre activité vous portent, c’est précieux.',
   },
 ];
