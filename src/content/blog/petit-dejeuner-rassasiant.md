@@ -22,12 +22,6 @@ Un petit-déjeuner rassasiant tient sur trois appuis, et il en manque presque to
 2. **Des fibres.** Pain complet ou au levain, flocons d'avoine, un fruit entier plutôt qu'un jus. Les fibres ralentissent la vidange gastrique.
 3. **Un corps gras de qualité.** Quelques oléagineux, un filet d'huile de colza, un demi-avocat, du vrai beurre en quantité raisonnable.
 
-## Trois assemblages qui fonctionnent
-
-- Fromage blanc, flocons d'avoine, quelques noix, une poire coupée.
-- Deux tranches de pain au levain, un œuf à la coque, une tomate, un filet d'huile d'olive.
-- Porridge d'avoine au lait, une cuillère de purée d'amandes, des fruits rouges.
-
 ## Et si je n'ai pas faim le matin ?
 
 Ne forcez pas. L'appétit matinal dépend du dîner de la veille, du sommeil et du rythme de chacun. Si vous n'avez pas faim au réveil, emportez une collation complète pour 10 h plutôt que d'avaler un repas dont votre corps ne veut pas. Ce qui compte, c'est la régularité sur la journée, pas le respect d'une case horaire.

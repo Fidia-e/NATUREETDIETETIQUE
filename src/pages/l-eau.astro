@@ -4,37 +4,11 @@ import PageHero from '../components/PageHero.astro';
 import VideoEmbed from '../components/VideoEmbed.astro';
 import { links } from '../config';
 
-/** Ce que la filtration retire réellement, et ce qu'elle ne retire pas. */
-const filtration = [
-  {
-    method: 'Charbon actif',
-    removes: 'Chlore, goûts et odeurs, une partie des pesticides et des résidus organiques.',
-    limits: 'Ne retire ni le calcaire ni les nitrates. La cartouche se colonise si on ne la change pas.',
-  },
-  {
-    method: 'Osmose inverse',
-    removes: 'La très grande majorité des sels dissous, nitrates, métaux lourds et micropolluants.',
-    limits: "Retire aussi les minéraux utiles, et rejette plusieurs litres pour un litre produit.",
-  },
-  {
-    method: 'Ultraviolet',
-    removes: 'Bactéries et virus, par inactivation. Utile sur une source privée.',
-    limits: "N'enlève aucune substance chimique : l'eau doit déjà être claire.",
-  },
-];
-
 const established = [
   "L'eau est le premier constituant du corps, de l'ordre de 60 à 70 % selon l'âge et la composition corporelle.",
   'Une hydratation insuffisante se voit sur la concentration, la fatigue, le transit et la récupération.',
   "La filtration au charbon actif améliore réellement le goût, et retire une part des résidus organiques.",
   'Le calcaire est un fait mesurable, qui se traite et se constate sur les installations.',
-];
-
-const notEstablished = [
-  "Que l'eau conserverait une « mémoire » ou des « informations vibratoires ».",
-  "Qu'une eau « dynamisée » ou « énergétisée » agirait différemment d'une eau filtrée de qualité équivalente.",
-  "Qu'un sourcier ou un géobiologue puisse constituer une vérification.",
-  "Qu'un traitement de l'eau puisse guérir quoi que ce soit.",
 ];
 
 const together = [
@@ -92,32 +66,6 @@ const together = [
 
   <section class="section section--wash">
     <div class="container">
-      <p class="eyebrow">Filtrer</p>
-      <h2>Ce que chaque procédé retire, et ce qu'il laisse</h2>
-      <p class="lead section__lead">
-        Aucun procédé ne fait tout. Savoir ce que fait le vôtre évite d'acheter
-        deux fois la même fonction, ou de croire réglé un problème qui ne l'est
-        pas.
-      </p>
-
-      <div class="grid grid--3 methods">
-        {
-          filtration.map((item) => (
-            <article class="method">
-              <h3>{item.method}</h3>
-              <p class="method__label">Retire</p>
-              <p>{item.removes}</p>
-              <p class="method__label method__label--limit">Ne retire pas</p>
-              <p>{item.limits}</p>
-            </article>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
       <p class="eyebrow">La démarche Sonatec</p>
       <h2>Ce qu'ils proposent, dans leurs termes</h2>
 
@@ -132,47 +80,39 @@ const together = [
         </p>
         <p>
           Sur le calcaire, leur promesse est concrète et vérifiable sur une
-          installation : moins de dépôt, et un calcaire existant qui se
-          détache. C'est de la physico-chimie de l'eau, et cela s'observe.
+          installation : 80&nbsp;% de dépôt en moins et ce qui reste
+          s'enlève avec un coup de chiffon.
         </p>
         <p>
-          Ils vont ensuite plus loin, avec deux notions qui leur sont propres :
-          la <strong>dynamisation</strong> et l'<strong>énergétisation</strong>.
-          Il s'agirait d'une eau qui reçoit et conserve des « fréquences » et
-          des « informations vibratoires », avec une organisation moléculaire
-          particulière, et des bénéfices annoncés sur le transit, l'absorption
-          des vitamines et la vitalité des cellules.
+          Ils vont ensuite plus loin et c'est unique :
+          l'<strong>énergétisation</strong>. Il s'agit d'une eau qui reçoit et
+          conserve des «&nbsp;fréquences&nbsp;» et des «&nbsp;informations
+          vibratoires&nbsp;», avec une organisation moléculaire particulière,
+          et des bénéfices annoncés sur le transit, l'absorption des vitamines,
+          la vitalité des cellules et une meilleure élimination des toxines.
         </p>
       </div>
 
-      <div class="grid grid--2 verdict">
+      {/* « Ce qui ne l'est pas » est retire, barre par Florie [2026-12-01] */}
+      <div class="verdict">
         <article class="verdict__card verdict__card--yes">
           <h3>Ce qui est établi</h3>
           <ul>
             {established.map((item) => <li>{item}</li>)}
           </ul>
         </article>
-
-        <article class="verdict__card verdict__card--no">
-          <h3>Ce qui ne l'est pas</h3>
-          <ul>
-            {notEstablished.map((item) => <li>{item}</li>)}
-          </ul>
-        </article>
       </div>
 
       <p class="honesty">
-        Je vous présente cette approche parce qu'elle fait partie de ce que
-        j'utilise, et je préfère vous dire où passe la frontière plutôt que de
-        vous laisser la découvrir ailleurs. Les effets de la dynamisation ne
-        font l'objet d'aucun consensus scientifique, et la vérification par un
-        sourcier n'en est pas une. Si cette partie ne vous parle pas, elle n'est
-        indispensable à rien de ce que nous ferons ensemble.
+        Je vous présente cette approche parce qu'elle fait partie des outils
+        que j'utilise depuis seize ans. Toutefois, si elle ne résonne pas avec
+        vous, vous êtes tout à fait libre de la laisser de côté. Elle ne
+        constitue en aucun cas une condition à notre accompagnement.
       </p>
     </div>
   </section>
 
-  <section class="section section--wash">
+  <section class="section">
     <div class="container">
       <p class="eyebrow">Concrètement</p>
       <h2>Ce qu'on travaille ensemble</h2>
@@ -226,46 +166,6 @@ const together = [
     align-items: center;
   }
 
-  .section__lead {
-    max-width: 56ch;
-    margin-top: var(--space-sm);
-  }
-
-  .methods {
-    margin-top: var(--space-lg);
-  }
-
-  .method {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-md);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .method h3 {
-    font-size: var(--text-lg);
-  }
-
-  .method p {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .method__label {
-    margin-top: var(--space-sm);
-    font-family: var(--font-ui);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--color-green-leaf);
-  }
-
-  .method__label--limit {
-    color: var(--color-taupe);
-  }
-
   .sonatec {
     margin-top: var(--space-md);
   }
@@ -275,8 +175,8 @@ const together = [
   }
 
   .verdict {
+    max-width: var(--width-prose);
     margin-top: var(--space-lg);
-    align-items: stretch;
   }
 
   .verdict__card {
@@ -318,15 +218,6 @@ const together = [
   .verdict__card--yes li::before {
     content: '✓';
     color: var(--color-green-deep);
-  }
-
-  .verdict__card--no {
-    background: var(--color-surface-alt);
-  }
-
-  .verdict__card--no li::before {
-    content: '–';
-    color: var(--color-taupe);
   }
 
   .honesty {

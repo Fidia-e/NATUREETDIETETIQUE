@@ -3,12 +3,13 @@ export const site = {
   name: 'Nature & diététique',
   tagline: 'bien vivre, chaque jour',
   description:
-    "Accompagnement en nutrition à Matran (Fribourg) : bilan offert, BalanceTest et suivi personnalisé pour retrouver énergie et confiance, avec Florie Deternod.",
+    "Accompagnement en nutrition à Matran (Fribourg) : bilan offert, BalanceTest et suivi personnalisé pour retrouver énergie et confiance, avec Florie d'Eternod.",
 } as const;
 
 export const practitioner = {
   firstName: 'Florie',
-  lastName: 'Deternod',
+  // Avec l'apostrophe et la majuscule [Florie, 2026-12-01]
+  lastName: "d'Eternod",
   get fullName() {
     return `${this.firstName} ${this.lastName}`;
   },

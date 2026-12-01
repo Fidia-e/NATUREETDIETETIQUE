@@ -578,11 +578,24 @@ describe('la page sur l\u2019eau', () => {
     );
   });
 
-  it('distingue ce qui est etabli de ce qui ne l\u2019est pas', () => {
+  /*
+   * Florie a barre le tableau des procedes et l'encart « Ce qui ne l'est
+   * pas » [Corrections, 2e jet, 2026-12-01]. On garde ce qui est etabli, et
+   * la phrase qui laisse le lecteur libre de mettre l'approche de cote.
+   */
+  it('garde ce qui est etabli, sans ce que Florie a barre', () => {
     const html = pageFor('/l-eau/')!.html;
     expect(html).toContain('Ce qui est établi');
-    expect(html).toContain("Ce qui ne l'est pas");
-    expect(html).toContain('aucun consensus scientifique');
+    expect(html).toContain('libre de la laisser de côté');
+    expect(html).not.toContain("Ce qui ne l'est pas");
+    expect(html).not.toContain('Ce que chaque procédé retire');
+  });
+
+  it('reprend les textes de Florie sur le calcaire et l\u2019energetisation', () => {
+    const html = pageFor('/l-eau/')!.html;
+    expect(html).toMatch(/80(&nbsp;|\u00a0)% de dépôt en moins/);
+    expect(html).toContain('élimination des toxines');
+    expect(pageFor('/')!.html).toContain("l'énergétisation de l'eau.");
   });
 
   it('cite sa source plutot que de reprendre les affirmations a son compte', () => {
@@ -1086,8 +1099,34 @@ describe('contenus en attente', () => {
     );
   });
 
-  it('nomme Florie Deternod sur la page histoire', () => {
-    expect(pageFor('/mon-histoire/')!.html).toContain('Florie Deternod');
+  // « Florie d'Eternod », partout [Florie, 2026-12-01, « corriger
+  // l'orthographe partout dans le site »]
+  it('ecrit le nom de Florie d\u2019Eternod correctement, partout', () => {
+    expect(pageFor('/mon-histoire/')!.html).toMatch(/Florie d(&#39;|')Eternod/);
+    for (const page of pages) {
+      expect(page.html, page.url).not.toContain('Florie Deternod');
+    }
+  });
+
+  it('donne son parcours de formation et son titre', () => {
+    for (const url of ['/mon-histoire/', '/mentions-legales/']) {
+      const html = pageFor(url)!.html;
+      expect(html, url).toContain('conseillère en diététique naturelle');
+      expect(html, url).toContain('graines germées');
+    }
+    expect(pageFor('/mentions-legales/')!.html).not.toMatch(/À compléter : formations/);
+  });
+
+  it('ne parle plus de la France pour le test genetique', () => {
+    const html = pageFor('/')!.html;
+    expect(html).toContain('nécessite votre consentement écrit');
+    expect(html).not.toContain('En France, un test');
+  });
+
+  it('retire les trois assemblages barres de l\u2019article petit-dejeuner', () => {
+    const html = pageFor('/blog/petit-dejeuner-rassasiant/')!.html;
+    expect(html).toContain('trois appuis');
+    expect(html).not.toContain('Trois assemblages');
   });
 });
 

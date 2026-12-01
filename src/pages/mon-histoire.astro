@@ -10,11 +10,27 @@ const story = [
   "Elle pensait que mari et enfants allaient combler ses manques. Ensuite, elle se réfugia dans le sport, le seul endroit où elle avait l'impression d'être « à la hauteur » et valorisée. Pendant presque 40 ans, ce fut un combat, épuisant, solitaire.",
   "En 2010, les pépins de santé sonnent à sa porte : fibrome, hémorragies, faillissent lui coûter la vie. Les résultats physiques sont violents : anémie sévère, grosses carences en vitamines, minéraux, oligo-éléments, protéines, acides gras. Elle s'accroche, s'informe, suit des cours, des formations, des thérapies… tout en restant proche de la nature !",
 ];
+
+/** Son parcours de formation, dans ses mots [Florie, 2026-12-01] */
+const studies = [
+  'Anatomie',
+  'Physiologie',
+  'Pathologies',
+  'Diplôme de conseillère en diététique naturelle',
+];
+
+const workshops = [
+  'La macrobiotique',
+  'Les algues et leurs propriétés, stage en Bretagne : les récolter, les cuisiner',
+  '3 stages « cuisine crue, végétale et vivante »',
+  '2 stages « les graines germées et leurs bienfaits »',
+  '3 stages « le jeûne », avec reprise alimentaire',
+];
 ---
 
 <BaseLayout
-  title="Mon histoire : Florie Deternod"
-  description="Florie Deternod : première cliente en 1982, une santé qui bascule en 2010, et le chemin qui m'a menée à accompagner autrement."
+  title="Mon histoire : Florie d'Eternod"
+  description="Florie d'Eternod : première cliente en 1982, une santé qui bascule en 2010, et le chemin qui m'a menée à accompagner autrement."
 >
   <PageHero
     eyebrow="Mon histoire"
@@ -75,6 +91,34 @@ const story = [
           J'aimerais, en utilisant ce que la nature propose, aider chacun à
           retrouver la santé, la joie, un poids stable, l'envie, et rayonner.
         </blockquote>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container training">
+      <div class="stack">
+        <p class="eyebrow">Mon parcours de formation</p>
+        <h2>Conseillère en diététique naturelle</h2>
+        <ul class="training__list">
+          {studies.map((item) => <li>{item}</li>)}
+        </ul>
+      </div>
+
+      <div class="stack">
+        <p>
+          Depuis l'an 2000, j'ai complété et approfondi mes connaissances en
+          participant à de nombreux stages et formations dans différents
+          domaines de la nutrition et de la santé, notamment :
+        </p>
+        <ul class="training__list">
+          {workshops.map((item) => <li>{item}</li>)}
+        </ul>
+        <p>
+          Aujourd'hui, je partage cette expérience à travers l'accompagnement
+          en santé naturelle et la sensibilisation à l'importance d'une eau de
+          qualité, notamment avec Sonatec.
+        </p>
       </div>
     </div>
   </section>
@@ -152,6 +196,37 @@ const story = [
     color: var(--color-green-deep);
   }
 
+  .training {
+    display: grid;
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: var(--space-xl);
+    align-items: start;
+  }
+
+  .training__list {
+    list-style: none;
+    padding: 0;
+    margin: var(--space-xs) 0 0;
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .training__list li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-xs);
+  }
+
+  /* La meme pastille que la liste de la page accompagnement */
+  .training__list li::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.6em;
+    border-radius: 50%;
+    background: var(--color-green-leaf);
+  }
+
   .cta {
     display: flex;
     flex-wrap: wrap;
@@ -167,7 +242,8 @@ const story = [
 
   @media (max-width: 60rem) {
     .story,
-    .engage {
+    .engage,
+    .training {
       grid-template-columns: 1fr;
     }
 
