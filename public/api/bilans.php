@@ -16,112 +16,20 @@
      crée toute seule au premier bilan : il n'y a rien à déposer à la main ;
    - l'e-mail d'alerte ne contient ni nom ni réponse.
 
-   Si la clé (api/bilans-cle.php) disparaît, les bilans déjà reçus deviennent
-   illisibles. Elle n'est ni dans git ni dans les envois automatiques : elle
-   ne vit que sur le serveur.
+   Le chiffrement, la clé et la session sont dans coffre.php, partagés avec
+   les dossiers clients (clients.php).
   =========================================================================
 */
 
 declare(strict_types=1);
+
+require __DIR__ . '/coffre.php';
 
 const MAX_BODY_BYTES = 60000;
 const MAX_PER_HOUR = 5;
 const KEEP_DAYS = 365;
 // Même adresse que contact.email dans src/config.ts : un test le vérifie.
 const NOTIFY_EMAIL = 'fdeternod@deternodf.ch';
-// Date, heure, microsecondes, puis un peu de hasard : l'ordre suit l'arrivée,
-// même pour deux bilans reçus dans la même seconde.
-const ID_PATTERN = '/^\d{8}-\d{6}-\d{6}[0-9a-f]{6}$/';
-
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
-header('X-Content-Type-Options: nosniff');
-
-// ---- Outils -------------------------------------------------------------
-
-function respond(array $data, int $status = 200): never
-{
-    http_response_code($status);
-    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    exit;
-}
-
-function fail(string $message, int $status = 400): never
-{
-    respond(['error' => $message], $status);
-}
-
-/** Réglages, avec des valeurs par défaut : config.php n'a besoin d'aucune ligne en plus. */
-function settings(): array
-{
-    static $settings = null;
-    if ($settings === null) {
-        // En local (npm run bo, tests), la configuration d'essai remplace celle du serveur.
-        $path = getenv('BO_LOCAL_CONFIG') ?: __DIR__ . '/config.php';
-        $config = is_file($path) ? (require $path) : [];
-        $site = dirname(__DIR__);
-        $settings = [
-            // À côté du dossier du site, jamais dedans : rien ne peut le servir.
-            // Le nom du site y figure, pour que la préprod et le vrai site ne
-            // partagent pas leurs bilans.
-            'dir' => $config['bilans_dir'] ?? dirname($site) . '/bilans-' . basename($site),
-            'key_file' => $config['bilans_key_file'] ?? __DIR__ . '/bilans-cle.php',
-            // false : aucun e-mail. Les tests écrivent l'e-mail dans un fichier.
-            'notify' => $config['bilans_notify'] ?? NOTIFY_EMAIL,
-            'mail_log' => $config['bilans_mail_log'] ?? null,
-        ];
-    }
-    return $settings;
-}
-
-/** Le dossier des bilans, créé au premier besoin, lisible par le seul site. */
-function storage(): string
-{
-    $dir = settings()['dir'];
-    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-        error_log('Bilans : impossible de créer ' . $dir);
-        fail('Le bilan n’a pas pu être enregistré.', 503);
-    }
-    // Ceinture et bretelles, si le dossier se retrouvait un jour sous le site.
-    if (!is_file($dir . '/.htaccess')) {
-        @file_put_contents($dir . '/.htaccess', "Require all denied\n");
-    }
-    return $dir;
-}
-
-/** La clé de chiffrement. Absente, elle est créée, une fois pour toutes. */
-function secretKey(): string
-{
-    $file = settings()['key_file'];
-    if (!is_file($file)) {
-        $key = sodium_crypto_secretbox_keygen();
-        $source = "<?php\n"
-            . "// Clé de chiffrement des bilans, créée le " . date('Y-m-d') . ".\n"
-            . "// NE JAMAIS SUPPRIMER : sans elle, les bilans reçus deviennent illisibles.\n"
-            . "return '" . base64_encode($key) . "';\n";
-        // Écrite à part puis mise en place d'un coup : deux bilans arrivés
-        // ensemble ne peuvent pas créer deux clés différentes.
-        $temporary = tempnam(dirname($file), 'cle');
-        if ($temporary === false || file_put_contents($temporary, $source) === false) {
-            error_log('Bilans : impossible d’écrire la clé dans ' . dirname($file));
-            fail('Le bilan n’a pas pu être enregistré.', 503);
-        }
-        chmod($temporary, 0600);
-        // link() refuse d'écraser une clé déjà là. S'il est interdit sur le
-        // serveur, rename() prend le relais.
-        if (@link($temporary, $file) || is_file($file)) {
-            unlink($temporary);
-        } else {
-            rename($temporary, $file);
-        }
-    }
-    $key = base64_decode((string) (require $file), true);
-    if ($key === false || strlen($key) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
-        error_log('Bilans : la clé ' . $file . ' est illisible.');
-        fail('Les bilans sont momentanément illisibles. Préviens Fidia.', 500);
-    }
-    return $key;
-}
 
 /** Les bilans de plus d'un an s'effacent, sans que personne ait à y penser. */
 function purge(string $dir): void
@@ -134,16 +42,6 @@ function purge(string $dir): void
     }
 }
 
-/** Texte nettoyé : sans caractère de contrôle, et coupé à la longueur permise. */
-function text(mixed $value, int $max): string
-{
-    if (!is_string($value)) {
-        return '';
-    }
-    $value = (string) preg_replace('/[^\P{Cc}\n\t]/u', '', $value);
-    return mb_substr(trim($value), 0, $max);
-}
-
 /** L'hôte de la demande, pour le lien de l'e-mail, s'il a une forme saine. */
 function host(): string
 {
@@ -154,7 +52,7 @@ function host(): string
 /** Prévient Florie. Aucune donnée de la personne ne part dans l'e-mail. */
 function notify(): void
 {
-    $to = settings()['notify'];
+    $to = settings()['notify'] ?? NOTIFY_EMAIL;
     if (!$to) {
         return;
     }
@@ -248,19 +146,9 @@ if ($action === 'envoyer' && $method === 'POST') {
     }
 
     $dir = storage();
-    $now = microtime(true);
-    $id = date('Ymd-His', (int) $now) . '-' . sprintf('%06d', (int) (($now - floor($now)) * 1e6))
-        . bin2hex(random_bytes(3));
+    $id = newId();
     $bilan = ['id' => $id, 'recu' => date('c')] + $bilan;
-    $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-    $sealed = $nonce . sodium_crypto_secretbox(json_encode($bilan, JSON_UNESCAPED_UNICODE), $nonce, secretKey());
-
-    $temporary = $dir . '/.' . $id . '.tmp';
-    if (file_put_contents($temporary, $sealed, LOCK_EX) === false || !rename($temporary, "$dir/$id.bilan")) {
-        error_log('Bilans : impossible d’écrire dans ' . $dir);
-        fail('Le bilan n’a pas pu être enregistré.', 503);
-    }
-    @chmod("$dir/$id.bilan", 0600);
+    writeSealed("$dir/$id.bilan", json_encode($bilan, JSON_UNESCAPED_UNICODE));
 
     $recent[] = time();
     file_put_contents($counter, json_encode($recent), LOCK_EX);
@@ -272,42 +160,15 @@ if ($action === 'envoyer' && $method === 'POST') {
 // ---- Tout ce qui suit demande d'être connectée --------------------------
 // La session est celle de l'espace admin, ouverte par blog.php.
 
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'secure' => !empty($_SERVER['HTTPS']),
-    'httponly' => true,
-    'samesite' => 'Strict',
-]);
-session_name('nd_admin');
-session_start();
-
-if (empty($_SESSION['authenticated'])) {
-    fail('Connexion requise.', 401);
-}
-if ($method === 'POST' && !hash_equals($_SESSION['csrf'] ?? '', (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''))) {
-    fail('Session expirée, reconnecte-toi.', 403);
-}
+requireAdmin();
 
 if ($action === 'list' && $method === 'GET') {
     $dir = storage();
     purge($dir);
     $bilans = [];
-    $files = glob($dir . '/*.bilan') ?: [];
-    if ($files !== []) {
-        $key = secretKey();
-        foreach ($files as $file) {
-            $sealed = (string) file_get_contents($file);
-            $plain = sodium_crypto_secretbox_open(
-                substr($sealed, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
-                substr($sealed, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
-                $key
-            );
-            $bilan = $plain === false ? null : json_decode($plain, true);
-            if (!is_array($bilan)) {
-                error_log('Bilans : ' . basename($file) . ' est illisible.');
-                continue;
-            }
+    foreach (glob($dir . '/*.bilan') ?: [] as $file) {
+        $bilan = json_decode((string) readSealed($file), true);
+        if (is_array($bilan)) {
             $bilans[] = $bilan;
         }
     }
@@ -319,7 +180,7 @@ if ($action === 'list' && $method === 'GET') {
 if ($action === 'delete' && $method === 'POST') {
     $input = json_decode((string) file_get_contents('php://input'), true);
     $id = is_array($input) ? ($input['id'] ?? '') : '';
-    $file = is_string($id) && preg_match(ID_PATTERN, $id) === 1 ? storage() . "/$id.bilan" : '';
+    $file = isId($id) ? storage() . "/$id.bilan" : '';
     if ($file === '' || !is_file($file)) {
         fail('Bilan introuvable.', 404);
     }

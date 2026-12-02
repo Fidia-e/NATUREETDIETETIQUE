@@ -102,20 +102,28 @@ Coller ensuite le jeton dans `github_token`, puis déposer ce fichier **par FTP*
 dans le dossier `api/` du site. Il n'est pas dans git et la GitHub Action ne le
 touche jamais : le jeton ne quitte pas le serveur.
 
-### Les bilans du quiz
+### Les bilans du quiz et les dossiers clients
 
 Les bilans remplis sur le site arrivent dans l'espace admin de Florie, onglet
-« Bilans reçus » (`public/api/bilans.php`). Il n'y a **rien à configurer** :
+« Bilans reçus » (`public/api/bilans.php`). L'onglet « Mes clients »
+(`public/api/clients.php`) garde un dossier par personne : coordonnées, notes
+et documents (PDF, photos). Les deux partagent le même coffre
+(`public/api/coffre.php`). Il n'y a **rien à configurer** :
 
 - ils sont gardés chiffrés dans un dossier à côté de celui du site, jamais
-  dedans : `bilans-` suivi du nom du dossier du site. La préprod et le vrai
-  site ont donc chacun le leur ;
+  dedans : `bilans-` suivi du nom du dossier du site, les dossiers clients
+  dans son sous-dossier `clients/`. La préprod et le vrai site ont donc
+  chacun le leur ;
 - la clé qui les chiffre, `api/bilans-cle.php`, se crée toute seule au premier
   bilan reçu. Elle n'est ni dans git ni dans les envois automatiques.
-  **Ne jamais la supprimer** : sans elle, les bilans déjà reçus deviennent
-  illisibles. En passant en production, le vrai site crée la sienne ;
+  **Ne jamais la supprimer** : sans elle, les bilans et les dossiers clients
+  deviennent illisibles. En passant en production, le vrai site crée la
+  sienne ;
+- o2switch sauvegarde chaque jour tout l'hébergement : le coffre et sa clé
+  compris ;
 - un e-mail prévient Florie à chaque bilan, sans rien dire de la personne ;
-- un bilan s'efface tout seul au bout d'un an.
+- un bilan s'efface tout seul au bout d'un an. Un dossier client, jamais :
+  Florie le supprime quand le suivi est terminé.
 
 ## 3. L'adresse à donner à Florie
 

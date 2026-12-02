@@ -13,8 +13,9 @@ Options -Indexes
 
 # ---- Fichiers qui ne doivent jamais être servis ------------------------
 # config.php contient le jeton GitHub et l'empreinte du mot de passe,
-# bilans-cle.php la clé qui chiffre les bilans du quiz.
-<FilesMatch "^(config\.php|config-exemple\.php|bilans-cle\.php)$">
+# bilans-cle.php la clé qui chiffre les bilans et les dossiers clients, et
+# coffre.php ne s'utilise qu'inclus par bilans.php et clients.php.
+<FilesMatch "^(config\.php|config-exemple\.php|bilans-cle\.php|coffre\.php)$">
   Require all denied
 </FilesMatch>
 
