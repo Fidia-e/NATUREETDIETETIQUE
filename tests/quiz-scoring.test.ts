@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FLAG_THRESHOLD,
   STRONG_THRESHOLD,
+  axisText,
   headlineFor,
   isUnderweight,
   levelFor,
@@ -20,7 +21,7 @@ const fakeAxes: AxisCopy[] = [
   { key: 'digestion', name: 'Digestion', high: 'haut digestion', low: 'bas digestion' },
 ];
 
-const axisWith = (ratio: number): ScoredAxis => ({ ...fakeAxes[0], ratio });
+const axisWith = (ratio: number): ScoredAxis => ({ ...fakeAxes[0], ratio, noticed: [] });
 
 describe('scoreAnswers', () => {
   it('ramene chaque axe a une part de son maximum', () => {
@@ -251,5 +252,59 @@ describe('isUnderweight', () => {
     expect(isUnderweight(165, 0)).toBe(false);
     expect(isUnderweight(Number.NaN, 40)).toBe(false);
     expect(isUnderweight(160, 40, 15)).toBe(false);
+  });
+});
+
+/*
+ * Un theme qui enumere des signes ne cite que ceux qui sont coches [Florie,
+ * 2026-12-02, « Et s'il n'y a que les douleurs ou que le froid ? »].
+ */
+describe('axisText', () => {
+  const answersFor = (picked: Record<string, number>) =>
+    steps.flatMap((step) =>
+      step.questions.map((q) => ({ axis: q.axis, score: picked[q.id] ?? 0, question: q.id }))
+    );
+  const textOf = (key: string, picked: Record<string, number>) =>
+    axisText(scoreAnswers(answersFor(picked), axes).find((axis) => axis.key === key)!);
+
+  it('ne cite que les signes coches', () => {
+    expect(textOf('inflammation', { frilosite: 2, muscles: 1 })).not.toContain('maux de tête');
+    const text = textOf('inflammation', { frilosite: 2, 'maux-de-tete': 1 });
+    expect(text).toBe(
+      "Des maux de tête, le froid qui vous saisit : ces signes racontent quelque chose. Ils valent la peine d'être mesurés."
+    );
+  });
+
+  it('accorde au singulier un signe seul', () => {
+    // Un seul signe ne depasse le seuil que s'il pese assez : 2 + 1 sur 8
+    const text = textOf('inflammation', { frilosite: 2, articulations: 1, muscles: 0 });
+    expect(text).toContain('ces signes');
+    const alone = axisText({
+      ...axes.find((axis) => axis.key === 'inflammation')!,
+      ratio: 0.5,
+      noticed: ['frilosite'],
+    });
+    expect(alone).toBe("Le froid qui vous saisit : ce signe raconte quelque chose. Il vaut la peine d'être mesuré.");
+  });
+
+  it('cite les douleurs une seule fois, articulations et muscles compris', () => {
+    const text = textOf('inflammation', { articulations: 2, muscles: 2 });
+    expect(text.match(/douleurs/g)).toHaveLength(1);
+  });
+
+  it('reprend la phrase de Florie quand tout est coche', () => {
+    expect(textOf('inflammation', { articulations: 2, muscles: 2, 'maux-de-tete': 2, frilosite: 2 })).toBe(
+      axes.find((axis) => axis.key === 'inflammation')!.high
+    );
+  });
+
+  it('ne parle jamais de poids a qui ne l\u2019a pas coche', () => {
+    const text = textOf('cellules', { peau: 2, cheveux: 2 });
+    expect(text).not.toContain('poids');
+    expect(text.startsWith('Une peau sèche, des cheveux fragiles : ')).toBe(true);
+  });
+
+  it('garde la phrase « si tout va bien » sous le seuil', () => {
+    expect(textOf('inflammation', {})).toBe(axes.find((axis) => axis.key === 'inflammation')!.low);
   });
 });

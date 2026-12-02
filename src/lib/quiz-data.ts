@@ -226,19 +226,42 @@ export const axes: AxisCopy[] = [
   {
     key: 'inflammation',
     name: 'Douleurs et terrain inflammatoire',
-    high: "Des douleurs qui vont et viennent, des maux de tête, le froid qui vous saisit : ensemble, ces signes racontent quelque chose. Ils valent la peine d'être mesurés.",
+    // Sans « ensemble » [Florie, 2026-12-02]
+    high: "Des douleurs qui vont et viennent, des maux de tête, le froid qui vous saisit : ces signes racontent quelque chose. Ils valent la peine d'être mesurés.",
+    signs: {
+      // Articulations et muscles : une seule et meme phrase, citee une fois
+      phrases: {
+        articulations: 'des douleurs qui vont et viennent',
+        muscles: 'des douleurs qui vont et viennent',
+        'maux-de-tete': 'des maux de tête',
+        frilosite: 'le froid qui vous saisit',
+      },
+      one: "ce signe raconte quelque chose. Il vaut la peine d'être mesuré.",
+      many: "ces signes racontent quelque chose. Ils valent la peine d'être mesurés.",
+    },
     low: 'Peu de douleurs de ce côté, tant mieux.',
   },
   {
     key: 'digestion',
     name: 'Digestion et élimination',
     high: "Votre digestion vous pèse. C'est souvent là que le mieux arrive le plus vite : quelques ajustements concrets se sentent en quelques semaines.",
-    low: 'Votre digestion se fait oublier, et c’est très bien ainsi.',
+    // Sa fin de phrase [Florie, 2026-12-02]
+    low: 'Votre digestion se fait oublier, pour votre plus grand confort.',
   },
   {
     key: 'cellules',
     name: 'Peau, cheveux et poids',
     high: "Une peau sèche, des cheveux fragiles, un poids qui résiste : votre corps manque peut-être de bons matériaux pour se renouveler. C'est quelque chose qu'on peut regarder ensemble.",
+    // Surtout pas « un poids qui résiste » a qui n'a pas coche le poids
+    signs: {
+      phrases: {
+        peau: 'une peau sèche',
+        cheveux: 'des cheveux fragiles',
+        poids: 'un poids qui résiste',
+      },
+      one: "votre corps manque peut-être de bons matériaux pour se renouveler. C'est quelque chose qu'on peut regarder ensemble.",
+      many: "votre corps manque peut-être de bons matériaux pour se renouveler. C'est quelque chose qu'on peut regarder ensemble.",
+    },
     low: 'Rien de particulier à signaler de ce côté.',
   },
   {

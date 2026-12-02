@@ -18,19 +18,35 @@ export const STRONG_THRESHOLD = 0.6;
 export interface AxisCopy {
   key: AxisKey;
   name: string;
+  /** Le texte « s'il y a des signes », quand tous les signes sont coches. */
   high: string;
   low: string;
+  /**
+   * Un texte qui enumere des signes ne cite que ceux que la personne a
+   * coches [Florie, 2026-12-02, « Et s'il n'y a que les douleurs ou que le
+   * froid ? »]. La phrase de chaque question, puis la suite du texte, au
+   * singulier et au pluriel.
+   */
+  signs?: {
+    phrases: Record<string, string>;
+    one: string;
+    many: string;
+  };
 }
 
 /** Une reponse retenue, reduite a ce qui compte pour le score. */
 export interface Answer {
   axis: AxisKey;
   score: number;
+  /** Identifiant de la question, pour savoir quels signes citer. */
+  question?: string;
 }
 
 export interface ScoredAxis extends AxisCopy {
   /** Part du maximum atteignable sur cet axe, entre 0 et 1. */
   ratio: number;
+  /** Les questions de cet axe ou la personne a signale quelque chose. */
+  noticed: string[];
 }
 
 export type Level = 'faible' | 'moyen' | 'fort';
@@ -54,8 +70,12 @@ export interface Headline {
 export function scoreAnswers(answers: Answer[], axes: AxisCopy[]): ScoredAxis[] {
   const totals = new Map<AxisKey, number>();
   const maxima = new Map<AxisKey, number>();
+  const noticed = new Map<AxisKey, string[]>();
 
   for (const answer of answers) {
+    if (answer.score > 0 && answer.question) {
+      noticed.set(answer.axis, [...(noticed.get(answer.axis) ?? []), answer.question]);
+    }
     totals.set(answer.axis, (totals.get(answer.axis) ?? 0) + answer.score);
     maxima.set(
       answer.axis,
@@ -66,7 +86,11 @@ export function scoreAnswers(answers: Answer[], axes: AxisCopy[]): ScoredAxis[] 
   return axes
     .map((axis) => {
       const max = maxima.get(axis.key) ?? 0;
-      return { ...axis, ratio: max === 0 ? 0 : (totals.get(axis.key) ?? 0) / max };
+      return {
+        ...axis,
+        ratio: max === 0 ? 0 : (totals.get(axis.key) ?? 0) / max,
+        noticed: noticed.get(axis.key) ?? [],
+      };
     })
     .sort((a, b) => b.ratio - a.ratio);
 }
@@ -88,6 +112,24 @@ export function levelFor(ratio: number): Level {
  * Quand rien ne depasse le seuil, on montre tout de meme le plus haut : une
  * page de resultat vide ne dit rien a personne.
  */
+/**
+ * Ce que dit un axe dans le compte rendu. Quand son texte enumere des signes,
+ * seuls ceux que la personne a coches y figurent, une seule fois chacun.
+ */
+export function axisText(axis: ScoredAxis): string {
+  if (axis.ratio < FLAG_THRESHOLD) return axis.low;
+  if (!axis.signs) return axis.high;
+
+  const phrases = [
+    ...new Set(axis.noticed.map((id) => axis.signs!.phrases[id]).filter(Boolean)),
+  ];
+  if (phrases.length === 0) return axis.high;
+
+  const list = phrases.join(', ');
+  const tail = phrases.length === 1 ? axis.signs.one : axis.signs.many;
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)} : ${tail}`;
+}
+
 export function visibleAxes(scored: ScoredAxis[]): ScoredAxis[] {
   const flagged = scored.filter((axis) => axis.ratio >= FLAG_THRESHOLD);
   return flagged.length > 0 ? flagged : scored.slice(0, 1);
@@ -162,7 +204,8 @@ export function headlineFor(overall: number, context: ReportContext = {}): Headl
     intro:
       'Merci pour votre sincérité. Je lis de la fatigue et des gênes dans vos réponses, et je comprends que ce soit pesant au quotidien.',
     conclusion: [
-      "Ce n'est pas une fatalité. Ces signes se répondent souvent entre eux, et ils ont presque toujours une explication.",
+      // Sa phrase [Florie, 2026-12-02]
+      "Ce n'est pas une fatalité. Les signes sont souvent interconnectés et en comprendre l'origine permet d'ouvrir la voie vers un meilleur équilibre.",
       'On peut avancer pas à pas, à votre rythme. Un test sanguin met des chiffres sur ce que vous vivez, et nous construisons ensemble un plan qui tient dans votre quotidien.',
     ],
   };

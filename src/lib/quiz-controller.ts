@@ -6,6 +6,7 @@
  * permet de verifier le parcours complet sans serveur ni client de messagerie.
  */
 import {
+  axisText,
   headlineFor,
   isUnderweight,
   levelFor,
@@ -74,7 +75,11 @@ export function collect(
       const axis = inputs[0]?.dataset.axis as AxisKey | undefined;
       if (!axis) continue;
 
-      scorable.push({ axis, score: Number(checked?.dataset.score ?? 0) });
+      scorable.push({
+        axis,
+        score: Number(checked?.dataset.score ?? 0),
+        question: inputs[0]?.name,
+      });
     }
 
     for (const field of section.querySelectorAll<
@@ -201,8 +206,7 @@ export function initFunnel(root: HTMLElement, options: FunnelOptions): void {
       `;
       // Les textes passent par textContent : ils ne sont jamais interpretes
       item.querySelector('h3')!.textContent = axis.name;
-      item.querySelector('p')!.textContent =
-        axis.ratio >= 0.34 ? axis.high : axis.low;
+      item.querySelector('p')!.textContent = axisText(axis);
       list.append(item);
     }
 
