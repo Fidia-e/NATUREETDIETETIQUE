@@ -1,7 +1,9 @@
 ---
 /*
- * Back-office du blog. Toute la logique serveur est dans public/api/blog.php ;
- * cette page n'est qu'un formulaire. Elle garde le gabarit du site, donc son
+ * L'espace de Florie : les bilans recus du quiz (public/api/bilans.php), ses
+ * dossiers clients (public/api/clients.php) et les articles du blog
+ * (public/api/blog.php). Cette page n'est qu'une
+ * interface, toute la logique est cote serveur. Elle garde le gabarit du site, donc son
  * pied de page et sa signature, et reste hors des moteurs de recherche.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -10,8 +12,8 @@ import { practitioner, site } from '../config';
 ---
 
 <BaseLayout
-  title="Espace de rédaction"
-  description={`L'espace où ${practitioner.firstName} écrit et publie les articles du blog ${site.name}. Accès réservé.`}
+  title="Mon espace"
+  description={`L'espace où ${practitioner.firstName} lit les bilans reçus, tient ses dossiers clients et publie les articles du blog ${site.name}. Accès réservé.`}
 >
   <Fragment slot="head">
     <meta name="robots" content="noindex, nofollow" />
@@ -19,7 +21,7 @@ import { practitioner, site } from '../config';
 
   <div class="container admin" data-site-url={Astro.site?.origin}>
     <div class="admin-row">
-      <h1>Espace de rédaction</h1>
+      <h1>Mon espace</h1>
       <button class="button button--ghost" type="button" id="logout" hidden>Se déconnecter</button>
     </div>
 
@@ -36,6 +38,83 @@ import { practitioner, site } from '../config';
       </div>
       <button class="button button--primary" type="submit">Entrer</button>
     </form>
+
+    {/* ---- Les deux rubriques, une fois connectée ---- */}
+    <nav class="admin-tabs" id="tabs" aria-label="Rubriques" hidden>
+      <button class="admin-tab" type="button" id="tab-bilans">Bilans reçus</button>
+      <button class="admin-tab" type="button" id="tab-clients">Mes clients</button>
+      <button class="admin-tab" type="button" id="tab-articles">Mes articles</button>
+    </nav>
+
+    {/* ---- Bilans reçus du quiz [Fidia, 2026-12-01, « elle est nulle en
+         informatique, il faut lui simplifier au maximum »] ---- */}
+    <section id="bilans-view" hidden>
+      <h2>Bilans reçus</h2>
+      <p class="admin-hint">
+        Les bilans remplis sur le site arrivent ici, le plus récent en haut.
+        Ils s'effacent tout seuls au bout d'un an.
+      </p>
+      <ul class="admin-bilans" id="bilans"></ul>
+    </section>
+
+    {/* ---- Dossiers clients [Fidia, 2026-12-02] ---- */}
+    <section id="clients-view" hidden>
+      <div class="admin-row">
+        <h2>Mes clients</h2>
+        <button class="button button--primary" type="button" id="new-client">Nouveau dossier</button>
+      </div>
+      <p class="admin-hint">
+        Un dossier par personne : ses coordonnées, tes notes et ses documents.
+        Tout reste ici, protégé par ton mot de passe.
+      </p>
+      <label class="admin-search">
+        <span>Chercher un nom</span>
+        <input type="search" id="client-search" autocomplete="off" />
+      </label>
+      <ul class="admin-articles" id="clients"></ul>
+    </section>
+
+    <section id="client-view" hidden>
+      <div class="admin-row">
+        <h2 id="client-title">Nouveau dossier</h2>
+        <button class="admin-link" type="button" id="client-back">Retour à la liste</button>
+      </div>
+
+      <form class="admin-client" id="client-form" novalidate>
+        <div class="admin-pair">
+          <div>
+            <label for="client-nom">Nom</label>
+            <input type="text" id="client-nom" maxlength="120" required />
+          </div>
+          <div>
+            <label for="client-telephone">Téléphone</label>
+            <input type="tel" id="client-telephone" maxlength="40" />
+          </div>
+          <div>
+            <label for="client-email">E-mail</label>
+            <input type="email" id="client-email" maxlength="200" />
+          </div>
+        </div>
+        <div>
+          <label for="client-notes">Mes notes</label>
+          <textarea id="client-notes" rows="12"></textarea>
+        </div>
+        <button class="button button--primary admin-client__save" type="submit">Enregistrer</button>
+      </form>
+
+      {/* Les documents, une fois le dossier enregistre */}
+      <div class="admin-client__documents" id="client-documents-block" hidden>
+        <h3>Ses documents</h3>
+        <ul class="admin-articles" id="client-documents"></ul>
+        <button class="button button--ghost" type="button" id="client-add-document">Ajouter un document</button>
+        <input type="file" id="client-file" accept="application/pdf,image/*" hidden />
+        <p class="admin-hint">
+          Un PDF ou une photo, 15 Mo au plus. Sur ton téléphone, tu peux aussi
+          prendre la photo directement.
+        </p>
+        <button class="admin-link admin-client__delete" type="button" id="client-delete">Supprimer ce dossier</button>
+      </div>
+    </section>
 
     {/* ---- Liste des articles ---- */}
     <section id="list-view" hidden>
@@ -249,6 +328,9 @@ import { practitioner, site } from '../config';
   .admin input[type='text'],
   .admin input[type='password'],
   .admin input[type='date'],
+  .admin input[type='tel'],
+  .admin input[type='email'],
+  .admin input[type='search'],
   .admin select,
   .admin textarea {
     width: 100%;
@@ -324,6 +406,151 @@ import { practitioner, site } from '../config';
 
   #deploy {
     margin-bottom: var(--space-sm);
+  }
+
+  /* ---- Les deux rubriques ---- */
+  .admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-md);
+  }
+
+  .admin-tab {
+    min-height: 2.75rem;
+    padding: 0.4rem 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* La rubrique ouverte est soulignée, comme le lien actif du menu */
+  .admin-tab[aria-current='page'] {
+    color: var(--color-green-deep);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+  }
+
+  /* ---- Bilans reçus ---- */
+  .admin-bilans {
+    display: grid;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-bilan {
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .admin-bilan__name {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    color: var(--color-green-deep);
+  }
+
+  .admin-bilan__date {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .admin-bilan__contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  /* Une adresse e-mail longue passe a la ligne au lieu de deborder */
+  .admin-bilan__contact .button {
+    overflow-wrap: anywhere;
+  }
+
+  .admin-bilan__summary {
+    display: grid;
+    gap: var(--space-2xs);
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-bilan__summary strong {
+    font-weight: 600;
+  }
+
+  .admin-bilan summary {
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    color: var(--color-green-deep);
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .admin-bilan dl {
+    display: grid;
+    gap: var(--space-xs);
+    margin: var(--space-xs) 0 0;
+  }
+
+  .admin-bilan dt {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .admin-bilan dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .admin-bilan > .admin-link {
+    justify-self: start;
+  }
+
+  /* ---- Dossiers clients ---- */
+  .admin-search {
+    display: block;
+    max-width: 24rem;
+    margin-top: var(--space-sm);
+  }
+
+  #clients,
+  #client-documents {
+    margin-top: var(--space-sm);
+  }
+
+  .admin-client {
+    display: grid;
+    gap: var(--space-md);
+    margin-top: var(--space-md);
+  }
+
+  .admin-client__save {
+    justify-self: start;
+  }
+
+  .admin-client__documents {
+    display: grid;
+    gap: var(--space-xs);
+    justify-items: start;
+    margin-top: var(--space-lg);
+  }
+
+  .admin-client__documents > ul {
+    justify-self: stretch;
+  }
+
+  .admin-client__delete {
+    margin-top: var(--space-md);
+    color: #8c1d18;
   }
 
   .admin-articles {
@@ -566,6 +793,45 @@ import { practitioner, site } from '../config';
     type Check,
     type FaqItem,
   } from '../lib/article-rules';
+  import { FLAG_THRESHOLD, STRONG_THRESHOLD } from '../lib/quiz-scoring';
+
+  interface Bilan {
+    id: string;
+    recu: string;
+    prenom: string;
+    email: string;
+    telephone: string;
+    synthese: { axe: string; niveau: number }[];
+    reponses: { question: string; reponse: string }[];
+  }
+
+  interface ClientSummary {
+    id: string;
+    nom: string;
+    telephone: string;
+    email: string;
+    modifie: string;
+    documents: number;
+  }
+
+  interface ClientDocument {
+    id: string;
+    nom: string;
+    type: string;
+    taille: number;
+    ajoute: string;
+  }
+
+  interface Client {
+    id: string;
+    nom: string;
+    telephone: string;
+    email: string;
+    notes: string;
+    cree: string;
+    modifie: string;
+    documents: ClientDocument[];
+  }
 
   interface Article {
     slug: string;
@@ -585,10 +851,19 @@ import { practitioner, site } from '../config';
   }
 
   const API = '/api/blog.php';
+  const BILANS_API = '/api/bilans.php';
+  const CLIENTS_API = '/api/clients.php';
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
   const siteUrl = document.querySelector<HTMLElement>('.admin')?.dataset.siteUrl ?? '';
-  const views = { login: $('login-view'), list: $('list-view'), editor: $('editor-view') };
+  const views = {
+    login: $('login-view'),
+    bilans: $('bilans-view'),
+    clients: $('clients-view'),
+    client: $('client-view'),
+    list: $('list-view'),
+    editor: $('editor-view'),
+  };
   const notice = $('notice');
   const faqList = $('faq');
   const fields = {
@@ -619,8 +894,8 @@ import { practitioner, site } from '../config';
 
   // ---- Échanges avec le serveur ------------------------------------
 
-  async function api(action: string, body?: object) {
-    const response = await fetch(`${API}?action=${action}`, {
+  async function api(action: string, body?: object, endpoint = API) {
+    const response = await fetch(`${endpoint}?action=${action}`, {
       method: body ? 'POST' : 'GET',
       headers: body ? { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf } : {},
       body: body ? JSON.stringify(body) : undefined,
@@ -645,7 +920,360 @@ import { practitioner, site } from '../config';
   function show(view: keyof typeof views) {
     Object.entries(views).forEach(([name, element]) => (element.hidden = name !== view));
     $('logout').hidden = view === 'login';
+    $('tabs').hidden = view === 'login';
+    // La rubrique ouverte : un dossier appartient aux clients, la rédaction aux articles
+    const current =
+      view === 'bilans' ? 'tab-bilans' : view === 'clients' || view === 'client' ? 'tab-clients' : 'tab-articles';
+    for (const tab of ['tab-bilans', 'tab-clients', 'tab-articles']) {
+      if (tab === current) $(tab).setAttribute('aria-current', 'page');
+      else $(tab).removeAttribute('aria-current');
+    }
     window.scrollTo(0, 0);
+  }
+
+  // ---- Bilans reçus -------------------------------------------------
+
+  /** Un élément et son texte. textContent seulement : ces textes viennent du public. */
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}) =>
+    Object.assign(document.createElement(tag), props);
+
+  /** Des mots plutôt qu'un pourcentage, avec les seuils du compte rendu du quiz. */
+  const levelWords = (level: number) =>
+    level >= STRONG_THRESHOLD * 100
+      ? 'beaucoup de signes'
+      : level >= FLAG_THRESHOLD * 100
+        ? 'quelques signes'
+        : 'peu de signes';
+
+  const receivedOn = (iso: string) => {
+    const date = new Date(iso);
+    const day = date.toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' });
+    const time = date.toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+    return `Reçu le ${day} à ${time}`;
+  };
+
+  function renderBilan(bilan: Bilan) {
+    const item = el('li', { className: 'admin-bilan' });
+
+    const head = el('div');
+    head.append(
+      el('p', { className: 'admin-bilan__name', textContent: bilan.prenom }),
+      el('p', { className: 'admin-bilan__date', textContent: receivedOn(bilan.recu) })
+    );
+
+    // Appeler ou écrire d'un geste, depuis le téléphone comme depuis l'ordinateur.
+    const contact = el('div', { className: 'admin-bilan__contact' });
+    contact.append(
+      el('a', {
+        className: 'button button--primary',
+        href: `tel:${bilan.telephone.replace(/[^0-9+]/g, '')}`,
+        textContent: `Appeler le ${bilan.telephone}`,
+      }),
+      el('a', {
+        className: 'button button--ghost',
+        href: `mailto:${bilan.email}`,
+        textContent: `Écrire à ${bilan.email}`,
+      })
+    );
+
+    const summary = el('ul', { className: 'admin-bilan__summary' });
+    summary.append(
+      ...bilan.synthese.map((axis) => {
+        const line = el('li');
+        line.append(el('strong', { textContent: `${axis.axe} : ` }), levelWords(axis.niveau));
+        return line;
+      })
+    );
+
+    const details = el('details');
+    const answers = el('dl');
+    bilan.reponses.forEach((answer) =>
+      answers.append(el('dt', { textContent: answer.question }), el('dd', { textContent: answer.reponse }))
+    );
+    details.append(el('summary', { textContent: 'Voir toutes ses réponses' }), answers);
+
+    item.append(
+      head,
+      contact,
+      summary,
+      details,
+      linkButton('Ouvrir son dossier', () => openClientFromBilan(bilan)),
+      linkButton('Supprimer ce bilan', () => removeBilan(bilan))
+    );
+    return item;
+  }
+
+  async function loadBilans() {
+    show('bilans');
+    const list = $('bilans');
+    list.replaceChildren(el('li', { textContent: 'Chargement des bilans…' }));
+    try {
+      const { bilans } = (await api('list', undefined, BILANS_API)) as { bilans: Bilan[] };
+      list.replaceChildren(...bilans.map(renderBilan));
+      if (bilans.length === 0) {
+        list.append(el('li', { textContent: 'Aucun bilan reçu pour le moment.' }));
+      }
+    } catch (error) {
+      list.replaceChildren();
+      say((error as Error).message, true);
+    }
+  }
+
+  // ---- Dossiers clients ------------------------------------------
+
+  let clients: ClientSummary[] = [];
+  let currentClient: Client | null = null;
+  // Des notes en cours ne se perdent pas en changeant de page
+  let clientDirty = false;
+
+  const clientFields = {
+    nom: $<HTMLInputElement>('client-nom'),
+    telephone: $<HTMLInputElement>('client-telephone'),
+    email: $<HTMLInputElement>('client-email'),
+    notes: $<HTMLTextAreaElement>('client-notes'),
+  };
+
+  /** Pour chercher « Hélène » en tapant « helene ». */
+  const plain = (text: string) =>
+    text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  const sizeText = (bytes: number) =>
+    bytes < 1000000 ? `${Math.max(1, Math.round(bytes / 1000))} Ko` : `${(bytes / 1000000).toFixed(1).replace('.', ',')} Mo`;
+
+  const dayText = (iso: string) =>
+    new Date(iso).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function renderClients() {
+    const list = $('clients');
+    const search = plain($<HTMLInputElement>('client-search').value.trim());
+    const shown = clients.filter((client) => plain(client.nom).includes(search));
+    list.replaceChildren(
+      ...shown.map((client) => {
+        const item = el('li');
+        const text = el('div');
+        const details = [client.telephone, client.documents === 1 ? '1 document' : `${client.documents} documents`];
+        text.append(
+          el('p', { className: 'admin-articles__name', textContent: client.nom }),
+          el('p', { className: 'admin-articles__meta', textContent: details.filter(Boolean).join(' · ') })
+        );
+        const actions = el('div', { className: 'admin-articles__actions' });
+        actions.append(linkButton('Ouvrir', () => openClient(client.id)));
+        item.append(text, actions);
+        return item;
+      })
+    );
+    if (shown.length === 0) {
+      list.append(
+        el('li', { textContent: clients.length === 0 ? 'Aucun dossier pour le moment.' : 'Aucun nom ne correspond.' })
+      );
+    }
+  }
+
+  async function loadClients() {
+    show('clients');
+    const list = $('clients');
+    list.replaceChildren(el('li', { textContent: 'Chargement des dossiers…' }));
+    try {
+      clients = (await api('list', undefined, CLIENTS_API)).clients;
+      renderClients();
+    } catch (error) {
+      list.replaceChildren();
+      say((error as Error).message, true);
+    }
+  }
+
+  function renderDocuments(client: Client) {
+    const list = $('client-documents');
+    list.replaceChildren(
+      ...client.documents.map((document) => {
+        const item = el('li');
+        const text = el('div');
+        text.append(
+          el('p', { className: 'admin-articles__name', textContent: document.nom }),
+          el('p', {
+            className: 'admin-articles__meta',
+            textContent: `Ajouté le ${dayText(document.ajoute)} · ${sizeText(document.taille)}`,
+          })
+        );
+        const actions = el('div', { className: 'admin-articles__actions' });
+        actions.append(
+          el('a', {
+            className: 'admin-link',
+            href: `${CLIENTS_API}?action=document&client=${client.id}&doc=${document.id}`,
+            target: '_blank',
+            rel: 'noopener',
+            textContent: 'Ouvrir',
+          }),
+          linkButton('Supprimer', () => removeDocument(client, document))
+        );
+        item.append(text, actions);
+        return item;
+      })
+    );
+    if (client.documents.length === 0) {
+      list.append(el('li', { textContent: 'Aucun document pour le moment.' }));
+    }
+  }
+
+  /** Affiche un dossier : celui qu'on vient d'ouvrir, ou un nouveau, vide. */
+  function fillClient(client: Client | null, prefill: Partial<Client> = {}) {
+    currentClient = client;
+    const source = client ?? prefill;
+    clientFields.nom.value = source.nom ?? '';
+    clientFields.telephone.value = source.telephone ?? '';
+    clientFields.email.value = source.email ?? '';
+    clientFields.notes.value = source.notes ?? '';
+    $('client-title').textContent = client ? client.nom : 'Nouveau dossier';
+    // Les documents s'ajoutent a un dossier deja enregistre
+    $('client-documents-block').hidden = client === null;
+    if (client) renderDocuments(client);
+    clientDirty = false;
+  }
+
+  async function openClient(id?: string) {
+    say('');
+    if (!id) {
+      fillClient(null);
+      show('client');
+      clientFields.nom.focus();
+      return;
+    }
+    try {
+      const { client } = await api(`get&id=${encodeURIComponent(id)}`, undefined, CLIENTS_API);
+      fillClient(client);
+      show('client');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  /** Le bilan, recopie en tete des notes du dossier. */
+  function bilanNotes(bilan: Bilan) {
+    return [
+      `Bilan du quiz, ${receivedOn(bilan.recu).replace('Reçu', 'reçu')} :`,
+      ...bilan.synthese.map((axis) => `- ${axis.axe} : ${levelWords(axis.niveau)}`),
+      '',
+      'Ses réponses :',
+      // « Âge : 45 », mais « Dormez-vous bien ? Non » : la question porte deja sa ponctuation
+      ...bilan.reponses.map(
+        (answer) => `- ${answer.question}${/[?:]$/.test(answer.question) ? ' ' : ' : '}${answer.reponse}`
+      ),
+      '',
+    ].join('\n');
+  }
+
+  /** Depuis un bilan : le dossier existant de la personne, ou un nouveau, deja rempli. */
+  async function openClientFromBilan(bilan: Bilan) {
+    try {
+      clients = (await api('list', undefined, CLIENTS_API)).clients;
+      const existing = clients.find((client) => client.email.toLowerCase() === bilan.email.toLowerCase());
+      if (existing) {
+        await openClient(existing.id);
+        return;
+      }
+      const { client } = await api(
+        'save',
+        { nom: bilan.prenom, telephone: bilan.telephone, email: bilan.email, notes: bilanNotes(bilan) },
+        CLIENTS_API
+      );
+      fillClient(client);
+      show('client');
+      say('Son dossier est créé, avec son bilan dans tes notes.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function saveClient(event: Event) {
+    event.preventDefault();
+    try {
+      const { client } = await api(
+        'save',
+        {
+          id: currentClient?.id ?? '',
+          nom: clientFields.nom.value,
+          telephone: clientFields.telephone.value,
+          email: clientFields.email.value,
+          notes: clientFields.notes.value,
+        },
+        CLIENTS_API
+      );
+      const created = currentClient === null;
+      fillClient(client);
+      say(created ? 'Le dossier est créé. Tu peux maintenant y ajouter ses documents.' : 'C’est enregistré.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function uploadDocument(file: File) {
+    if (!currentClient) return;
+    if (file.size > 15000000) {
+      say('Ce document est trop lourd : 15 Mo au plus.', true);
+      return;
+    }
+    const data = new FormData();
+    data.append('client', currentClient.id);
+    data.append('document', file);
+    say(`Envoi de « ${file.name} »…`);
+    try {
+      const response = await fetch(`${CLIENTS_API}?action=upload`, {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': csrf },
+        body: data,
+        credentials: 'same-origin',
+      });
+      const result = await response.json().catch(() => ({ error: 'Réponse illisible du serveur.' }));
+      if (response.status === 401) show('login');
+      if (!response.ok) throw new Error(result.error ?? 'Le document n’a pas pu être ajouté.');
+      currentClient = result.client;
+      renderDocuments(result.client);
+      say('Document ajouté.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function removeDocument(client: Client, document: ClientDocument) {
+    if (!confirm(`Supprimer définitivement « ${document.nom} » ?`)) return;
+    try {
+      const result = await api('delete-document', { client: client.id, doc: document.id }, CLIENTS_API);
+      currentClient = result.client;
+      renderDocuments(result.client);
+      say('Document supprimé.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function removeClient() {
+    if (!currentClient) return;
+    const count = currentClient.documents.length;
+    const what = count === 0 ? 'ses notes' : `ses notes et ses ${count === 1 ? 'un document' : `${count} documents`}`;
+    if (!confirm(`Supprimer définitivement le dossier de ${currentClient.nom}, avec ${what} ?`)) return;
+    try {
+      await api('delete', { id: currentClient.id }, CLIENTS_API);
+      clientDirty = false;
+      await loadClients();
+      say('Dossier supprimé.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  /** Quitter un dossier dont les notes ne sont pas enregistrées ? */
+  const leaveClient = () =>
+    views.client.hidden || !clientDirty || confirm('Quitter sans enregistrer tes notes ?');
+
+  async function removeBilan(bilan: Bilan) {
+    if (!confirm(`Supprimer définitivement le bilan de ${bilan.prenom} ?`)) return;
+    try {
+      await api('delete', { id: bilan.id }, BILANS_API);
+      say('Bilan supprimé.');
+      await loadBilans();
+    } catch (error) {
+      say((error as Error).message, true);
+    }
   }
 
   // ---- Liste --------------------------------------------------------
@@ -941,10 +1569,50 @@ import { practitioner, site } from '../config';
         return;
       }
       say('');
-      await loadList();
+      await loadBilans();
     } catch (error) {
       say((error as Error).message, true);
     }
+  });
+
+  $('tab-bilans').addEventListener('click', () => {
+    if (!leaveClient()) return;
+    if (dirty && !confirm('Quitter sans enregistrer ce texte ?')) return;
+    dirty = false;
+    say('');
+    loadBilans();
+  });
+  $('tab-clients').addEventListener('click', () => {
+    if (!leaveClient()) return;
+    if (!views.editor.hidden && dirty && !confirm('Quitter sans enregistrer ce texte ?')) return;
+    dirty = false;
+    say('');
+    loadClients();
+  });
+  $('new-client').addEventListener('click', () => openClient());
+  $('client-search').addEventListener('input', renderClients);
+  $('client-back').addEventListener('click', () => {
+    if (!leaveClient()) return;
+    say('');
+    loadClients();
+  });
+  $('client-form').addEventListener('submit', saveClient);
+  $('client-form').addEventListener('input', () => (clientDirty = true));
+  $('client-add-document').addEventListener('click', () => $<HTMLInputElement>('client-file').click());
+  $<HTMLInputElement>('client-file').addEventListener('change', (event) => {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) uploadDocument(file);
+  });
+  $('client-delete').addEventListener('click', removeClient);
+
+  $('tab-articles').addEventListener('click', () => {
+    if (!leaveClient()) return;
+    if (!views.editor.hidden && dirty && !confirm('Revenir à la liste sans enregistrer ce texte ?')) return;
+    dirty = false;
+    say('');
+    loadList().catch((error) => say((error as Error).message, true));
   });
 
   $('logout').addEventListener('click', async () => {
@@ -991,7 +1659,7 @@ import { practitioner, site } from '../config';
   });
 
   window.addEventListener('beforeunload', (event) => {
-    if (dirty) event.preventDefault();
+    if (dirty || clientDirty) event.preventDefault();
   });
 
   // Écrire prend du temps : le serveur oublie une session inactive après une vingtaine de minutes.
@@ -1003,7 +1671,7 @@ import { practitioner, site } from '../config';
   api('session')
     .then(async (session) => {
       csrf = session.csrf ?? '';
-      if (session.authenticated) await loadList();
+      if (session.authenticated) await loadBilans();
       else show('login');
     })
     .catch((error) => {

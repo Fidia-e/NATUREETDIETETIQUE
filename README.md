@@ -159,7 +159,7 @@ autre praticien, ils seraient attribués à la pratique de Florie.
 
 ## Identité
 
-Site de **Florie Deternod**, Route de la Maison Neuve 5A, CH-1753 Matran
+Site de **Florie d'Eternod**, Route de la Maison Neuve 5A, CH-1753 Matran
 (canton de Fribourg). Les pages légales sont rédigées selon le **droit
 suisse** : loi fédérale sur la protection des données (LPD) et non RGPD,
 autorité de recours le PFPDT, numéro d'urgence 144.

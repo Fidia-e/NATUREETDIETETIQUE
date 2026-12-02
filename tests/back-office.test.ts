@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -8,6 +8,7 @@ import { z } from 'astro/zod';
 import { parse as parseYaml } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { collections } from '../src/content.config';
+import { contact, leadEndpoint } from '../src/config';
 import {
   CATEGORIES,
   CTAS,
@@ -57,6 +58,10 @@ class BackOffice {
       ['-S', `localhost:${this.port}`, '-t', DIST, join(ROOT, 'tools/local-server.php')],
       {
         stdio: 'ignore',
+        // Son propre groupe de processus : stop() arrete aussi les quatre
+        // ouvriers de PHP_CLI_SERVER_WORKERS, qui sinon survivent a la suite
+        // et s'accumulent d'un lancement a l'autre (898 retrouves le 2026-12-01).
+        detached: true,
         env: {
           ...process.env,
           BO_LOCAL_CONFIG: config,
@@ -77,12 +82,25 @@ class BackOffice {
   }
 
   stop() {
-    this.process?.kill();
+    // Le signe moins vise tout le groupe : le serveur et ses ouvriers.
+    if (this.process?.pid) {
+      try {
+        process.kill(-this.process.pid, 'SIGTERM');
+      } catch {
+        this.process.kill();
+      }
+    }
     rmSync(this.dir, { recursive: true, force: true });
   }
 
   /** node:http plutot que fetch : Happy DOM remplace le fetch global, et ses cookies avec. */
-  call(method: string, action: string, body?: object, headers: Record<string, string> = {}): Promise<Response> {
+  call(
+    method: string,
+    action: string,
+    body?: object,
+    headers: Record<string, string> = {},
+    script = 'blog.php'
+  ): Promise<Response> {
     return new Promise((resolve, reject) => {
       const payload = body ? JSON.stringify(body) : undefined;
       const req = request(
@@ -90,7 +108,7 @@ class BackOffice {
           host: 'localhost',
           port: this.port,
           method,
-          path: `/api/blog.php?action=${action}`,
+          path: `/api/${script}?action=${action}`,
           headers: {
             ...(payload ? { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrf } : {}),
             ...(this.cookie ? { Cookie: this.cookie } : {}),
@@ -102,7 +120,8 @@ class BackOffice {
           res.on('data', (chunk) => chunks.push(chunk));
           res.on('end', () => {
             const cookie = res.headers['set-cookie']?.[0];
-            if (cookie) this.cookie = cookie.split(';')[0];
+            // Un appel anonyme (Cookie impose) ne remplace pas la session de la suite
+            if (cookie && headers.Cookie === undefined) this.cookie = cookie.split(';')[0];
             resolve({
               status: res.statusCode ?? 0,
               data: JSON.parse(Buffer.concat(chunks).toString() || '{}'),
@@ -138,6 +157,79 @@ class BackOffice {
     const response = await this.call('POST', 'login', { password });
     if (response.data.csrf) this.csrf = response.data.csrf;
     return response;
+  }
+
+  /** Les bilans du quiz : meme session que le blog, autre fichier. */
+  bilans(method: string, action: string, body?: object, headers: Record<string, string> = {}) {
+    return this.call(method, action, body, headers, 'bilans.php');
+  }
+
+  /** Les dossiers clients : meme session, troisieme fichier. */
+  clients(method: string, action: string, body?: object, headers: Record<string, string> = {}) {
+    return this.call(method, action, body, headers, 'clients.php');
+  }
+
+  /** Envoie un fichier comme le formulaire de l'admin : en multipart, avec le jeton. */
+  upload(client: string, name: string, content: Buffer, headers: Record<string, string> = {}): Promise<Response> {
+    const boundary = `----nd${Date.now()}`;
+    const body = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="client"\r\n\r\n${client}\r\n`),
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="document"; filename="${name}"\r\nContent-Type: application/octet-stream\r\n\r\n`
+      ),
+      content,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    return new Promise((resolve, reject) => {
+      const req = request(
+        {
+          host: 'localhost',
+          port: this.port,
+          method: 'POST',
+          path: '/api/clients.php?action=upload',
+          headers: {
+            'Content-Type': `multipart/form-data; boundary=${boundary}`,
+            'Content-Length': body.length,
+            'X-CSRF-Token': this.csrf,
+            Cookie: this.cookie,
+            ...headers,
+          },
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk) => chunks.push(chunk));
+          res.on('end', () =>
+            resolve({ status: res.statusCode ?? 0, data: JSON.parse(Buffer.concat(chunks).toString() || '{}') })
+          );
+        }
+      );
+      req.on('error', reject);
+      req.end(body);
+    });
+  }
+
+  /** Un document tel que le navigateur le recoit : octets et en-tetes. */
+  download(path: string, cookie = this.cookie): Promise<{ status: number; type?: string; body: Buffer }> {
+    return new Promise((resolve, reject) => {
+      const req = request({ host: 'localhost', port: this.port, path, headers: { Cookie: cookie } }, (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () =>
+          resolve({ status: res.statusCode ?? 0, type: res.headers['content-type'], body: Buffer.concat(chunks) })
+        );
+      });
+      req.on('error', reject);
+      req.end();
+    });
+  }
+
+  /** Un visiteur du site : aucun cookie de session. */
+  sendBilan(body: object) {
+    return this.bilans('POST', 'envoyer', body, { Cookie: '' });
+  }
+
+  get bilansDir() {
+    return join(this.dir, 'nd-bilans');
   }
 
   save(article: object) {
@@ -946,7 +1038,10 @@ describe('la mise en ligne', () => {
   });
 
   it('interdit de lire la configuration depuis un navigateur', () => {
-    expect(read('dist/.htaccess')).toMatch(/<FilesMatch "\^\(config\\\.php\|config-exemple\\\.php\)\$">\s*Require all denied/);
+    // La cle des bilans du quiz est protegee de la meme facon [2026-12-01]
+    expect(read('dist/.htaccess')).toMatch(
+      /<FilesMatch "\^\(config\\\.php\|config-exemple\\\.php\|bilans-cle\\\.php\|coffre\\\.php\)\$">\s*Require all denied/
+    );
   });
 
   /*
@@ -992,6 +1087,229 @@ describe('la mise en ligne', () => {
     for (const path of ['public/api/blog.php', 'public/api/config-exemple.php', 'public/.htaccess', 'tools/local-server.php', 'src/pages/admin.astro', 'src/lib/article-rules.ts']) {
       expect(read(path).includes(EM_DASH), path).toBe(false);
     }
+  });
+});
+
+/** Un bilan tel que le quiz l'envoie. */
+const validBilan = (overrides: Record<string, unknown> = {}) => ({
+  prenom: 'Camille',
+  email: 'camille@example.ch',
+  telephone: '+41 79 000 00 00',
+  consentement: true,
+  envoyeLe: '2026-12-01T10:00:00.000Z',
+  synthese: [{ axe: 'Énergie', niveau: 72 }],
+  reponses: [{ question: 'Comment dormez-vous ?', reponse: 'Mal, je me réveille épuisée' }],
+  ...overrides,
+});
+
+/*
+ * Les bilans du quiz, gardes sur le serveur pour l'espace admin de Florie
+ * [Fidia, 2026-12-01]. Ce sont des donnees de sante : chiffrees, hors du
+ * site, lisibles une fois connectee seulement, et jamais dans l'e-mail.
+ */
+describe('les bilans du quiz', () => {
+  it('fait envoyer le quiz au serveur du site', () => {
+    expect(leadEndpoint).toBe('/api/bilans.php?action=envoyer');
+    expect(existsSync(join(DIST, 'api/bilans.php'))).toBe(true);
+  });
+
+  it('garde le bilan chiffre, hors du dossier du site', async () => {
+    const before = existsSync(bo.bilansDir) ? readdirSync(bo.bilansDir).length : 0;
+    expect((await bo.sendBilan(validBilan())).status).toBe(201);
+
+    const files = readdirSync(bo.bilansDir).filter((name) => name.endsWith('.bilan'));
+    expect(files.length).toBeGreaterThan(before - 1);
+    for (const name of files) {
+      const raw = readFileSync(join(bo.bilansDir, name)).toString('latin1');
+      expect(raw).not.toContain('Camille');
+      expect(raw).not.toContain('épuisée');
+    }
+    expect(bo.bilansDir.startsWith(DIST)).toBe(false);
+  });
+
+  it('previent Florie sans rien dire de la personne', async () => {
+    await bo.sendBilan(validBilan({ prenom: 'Dominique' }));
+    const mail = readFileSync(join(bo.dir, 'nd-bilans-mails.txt'), 'utf-8');
+    expect(mail).toContain('/admin/');
+    for (const secret of ['Dominique', 'camille@example.ch', '+41 79', 'épuisée', 'Énergie']) {
+      expect(mail, secret).not.toContain(secret);
+    }
+  });
+
+  it('refuse un bilan sans consentement, ou mal rempli', async () => {
+    expect((await bo.sendBilan(validBilan({ consentement: false }))).status).toBe(400);
+    expect((await bo.sendBilan(validBilan({ email: 'pas une adresse' }))).status).toBe(400);
+    expect((await bo.sendBilan(validBilan({ telephone: 'appelez-moi' }))).status).toBe(400);
+    expect((await bo.sendBilan(validBilan({ prenom: '  ' }))).status).toBe(400);
+    expect((await bo.sendBilan(validBilan({ reponses: [] }))).status).toBe(400);
+  });
+
+  it('ne montre ni ne supprime rien sans connexion', async () => {
+    expect((await bo.bilans('GET', 'list', undefined, { Cookie: '' })).status).toBe(401);
+    expect((await bo.bilans('POST', 'delete', { id: 'x' }, { Cookie: '' })).status).toBe(401);
+    expect((await bo.bilans('POST', 'delete', { id: 'x' }, { 'X-CSRF-Token': 'faux' })).status).toBe(403);
+  });
+
+  it('montre les bilans a Florie, le plus recent en haut, et les supprime', async () => {
+    await bo.sendBilan(validBilan({ prenom: 'Le plus récent' }));
+    const { status, data } = await bo.bilans('GET', 'list');
+    expect(status).toBe(200);
+    expect(data.bilans[0].prenom).toBe('Le plus récent');
+    expect(data.bilans[0].reponses[0].reponse).toBe('Mal, je me réveille épuisée');
+    expect(data.bilans[0].synthese[0]).toEqual({ axe: 'Énergie', niveau: 72 });
+
+    const id = data.bilans[0].id;
+    expect((await bo.bilans('POST', 'delete', { id })).status).toBe(200);
+    const after = (await bo.bilans('GET', 'list')).data.bilans;
+    expect(after.map((bilan: { id: string }) => bilan.id)).not.toContain(id);
+    // Un identifiant qui sortirait du dossier n'est pas un bilan
+    expect((await bo.bilans('POST', 'delete', { id: '../config' })).status).toBe(404);
+  });
+
+  it('efface tout seul les bilans de plus d\u2019un an', async () => {
+    const old = join(bo.bilansDir, '20200101-000000-000000aaaaaa.bilan');
+    writeFileSync(old, 'ancien');
+    await bo.bilans('GET', 'list');
+    expect(existsSync(old)).toBe(false);
+  });
+
+  it('limite les envois depuis une meme connexion', async () => {
+    const other = new BackOffice();
+    await other.start();
+    try {
+      for (let i = 0; i < 5; i += 1) {
+        expect((await other.sendBilan(validBilan())).status).toBe(201);
+      }
+      expect((await other.sendBilan(validBilan())).status).toBe(429);
+    } finally {
+      other.stop();
+    }
+  });
+
+  it('previent la bonne adresse, et ne publie jamais la cle', () => {
+    const php = readFileSync(join(ROOT, 'public/api/bilans.php'), 'utf-8');
+    expect(php).toContain(`const NOTIFY_EMAIL = '${contact.email}';`);
+    expect(readFileSync(join(ROOT, '.gitignore'), 'utf-8')).toContain('public/api/bilans-cle.php');
+    expect(readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf-8')).toContain('api/bilans-cle.php');
+    expect(readFileSync(join(ROOT, 'public/.htaccess'), 'utf-8')).toMatch(/FilesMatch[^\n]*bilans-cle/);
+  });
+});
+
+/** Le plus petit PDF qu'on puisse reconnaitre comme tel. */
+const PDF = Buffer.from(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\n' +
+    'trailer<</Root 1 0 R>>\n%%EOF\n% Resultat BalanceTest de Camille Exemple'
+);
+
+/*
+ * Les dossiers clients de Florie, onglet « Mes clients » [Fidia, 2026-12-02].
+ * Donnees de sante : chiffrees comme les bilans, lisibles une fois connectee
+ * seulement, et rien ne s'efface tout seul.
+ */
+describe('les dossiers clients', () => {
+  const clientsDir = () => join(bo.bilansDir, 'clients');
+
+  it('cree un dossier, le liste et le relit', async () => {
+    const created = await bo.clients('POST', 'save', {
+      nom: 'Camille Exemple',
+      telephone: '+41 79 000 00 00',
+      email: 'camille@example.ch',
+      notes: 'Fatigue le matin, digestion lourde.',
+    });
+    expect(created.status).toBe(200);
+    const id = created.data.client.id;
+
+    const list = (await bo.clients('GET', 'list')).data.clients;
+    expect(list.map((client: { nom: string }) => client.nom)).toContain('Camille Exemple');
+
+    const read = await bo.clients('GET', `get&id=${id}`);
+    expect(read.data.client.notes).toBe('Fatigue le matin, digestion lourde.');
+    expect(read.data.client.documents).toEqual([]);
+  });
+
+  it('garde la fiche chiffree, hors du dossier du site', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Dominique Secret', notes: 'Anémie sévère' });
+    const fiche = readFileSync(join(clientsDir(), data.client.id, 'fiche.bin')).toString('latin1');
+    expect(fiche).not.toContain('Dominique');
+    expect(fiche).not.toContain('Anémie');
+    expect(clientsDir().startsWith(DIST)).toBe(false);
+  });
+
+  it('enregistre les notes modifiees sans perdre les documents', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Alix Suivi' });
+    const id = data.client.id;
+    expect((await bo.upload(id, 'compte-rendu.pdf', PDF)).status).toBe(201);
+
+    const saved = await bo.clients('POST', 'save', { id, nom: 'Alix Suivi', notes: 'Deuxième séance' });
+    expect(saved.data.client.notes).toBe('Deuxième séance');
+    expect(saved.data.client.documents).toHaveLength(1);
+  });
+
+  it('ajoute un PDF chiffre et le rend intact', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Camille Document' });
+    const id = data.client.id;
+    const uploaded = await bo.upload(id, 'BalanceTest mars.pdf', PDF);
+    expect(uploaded.status).toBe(201);
+    const document = uploaded.data.client.documents[0];
+    expect(document).toMatchObject({ nom: 'BalanceTest mars.pdf', type: 'application/pdf', taille: PDF.length });
+
+    const stored = readFileSync(join(clientsDir(), id, `${document.id}.bin`)).toString('latin1');
+    expect(stored).not.toContain('BalanceTest de Camille');
+
+    const file = await bo.download(`/api/clients.php?action=document&client=${id}&doc=${document.id}`);
+    expect(file.status).toBe(200);
+    expect(file.type).toBe('application/pdf');
+    expect(file.body.equals(PDF)).toBe(true);
+  });
+
+  it('refuse ce qui n\u2019est ni un PDF ni une photo', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Camille Refus' });
+    const response = await bo.upload(data.client.id, 'virus.pdf', Buffer.from('#!/bin/sh\necho pas un pdf\n'));
+    expect(response.status).toBe(415);
+  });
+
+  it('refuse un dossier sans nom, ou une adresse invalide', async () => {
+    expect((await bo.clients('POST', 'save', { nom: '  ' })).status).toBe(400);
+    expect((await bo.clients('POST', 'save', { nom: 'Camille', email: 'pas une adresse' })).status).toBe(400);
+  });
+
+  it('ne montre rien sans connexion', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Camille Prive' });
+    const id = data.client.id;
+    const doc = (await bo.upload(id, 'prive.pdf', PDF)).data.client.documents[0].id;
+
+    expect((await bo.clients('GET', 'list', undefined, { Cookie: '' })).status).toBe(401);
+    expect((await bo.clients('GET', `get&id=${id}`, undefined, { Cookie: '' })).status).toBe(401);
+    expect((await bo.download(`/api/clients.php?action=document&client=${id}&doc=${doc}`, '')).status).toBe(401);
+    expect((await bo.upload(id, 'x.pdf', PDF, { Cookie: '' })).status).toBe(401);
+    expect((await bo.upload(id, 'x.pdf', PDF, { 'X-CSRF-Token': 'faux' })).status).toBe(403);
+    expect((await bo.clients('POST', 'delete', { id }, { 'X-CSRF-Token': 'faux' })).status).toBe(403);
+  });
+
+  it('ne sort jamais du coffre, quel que soit l\u2019identifiant', async () => {
+    expect((await bo.clients('GET', 'get&id=../../config')).status).toBe(404);
+    expect((await bo.download('/api/clients.php?action=document&client=..&doc=..')).status).toBe(404);
+    expect((await bo.clients('POST', 'delete', { id: '../clients' })).status).toBe(404);
+  });
+
+  it('supprime un document, puis tout le dossier', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Camille Fin' });
+    const id = data.client.id;
+    const doc = (await bo.upload(id, 'fin.pdf', PDF)).data.client.documents[0].id;
+
+    const afterDoc = await bo.clients('POST', 'delete-document', { client: id, doc });
+    expect(afterDoc.data.client.documents).toEqual([]);
+    expect(existsSync(join(clientsDir(), id, `${doc}.bin`))).toBe(false);
+
+    expect((await bo.clients('POST', 'delete', { id })).status).toBe(200);
+    expect(existsSync(join(clientsDir(), id))).toBe(false);
+    expect((await bo.clients('GET', `get&id=${id}`)).status).toBe(404);
+  });
+
+  it('partage la cle des bilans, et interdit d\u2019ouvrir le coffre depuis un navigateur', async () => {
+    expect(readFileSync(join(ROOT, 'public/api/clients.php'), 'utf-8')).toContain("require __DIR__ . '/coffre.php';");
+    expect(readFileSync(join(ROOT, 'public/api/bilans.php'), 'utf-8')).toContain("require __DIR__ . '/coffre.php';");
+    expect((await bo.page('/api/coffre.php')).status).toBe(404);
   });
 });
 

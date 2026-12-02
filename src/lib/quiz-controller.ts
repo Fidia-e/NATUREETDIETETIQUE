@@ -6,7 +6,9 @@
  * permet de verifier le parcours complet sans serveur ni client de messagerie.
  */
 import {
+  axisText,
   headlineFor,
+  isUnderweight,
   levelFor,
   overallRatio,
   payloadToText,
@@ -38,6 +40,10 @@ export interface Snapshot {
   overall: number;
   answers: { question: string; reponse: string }[];
   cardio: boolean;
+  /** Poids bas pour la taille, d'apres le contexte. */
+  underweight: boolean;
+  /** Moral « difficile » : le compte rendu donne un numero d'ecoute. */
+  lowMood: boolean;
 }
 
 /** Releve l'etat du formulaire : scores par axe, reponses lisibles, signalements. */
@@ -48,6 +54,8 @@ export function collect(
   const scorable: Answer[] = [];
   const answers: { question: string; reponse: string }[] = [];
   let cardio = false;
+  let lowMood = false;
+  const numbers: Record<string, number> = {};
 
   for (const section of sections) {
     for (const group of section.querySelectorAll('fieldset.question')) {
@@ -58,6 +66,8 @@ export function collect(
       const legend = group.querySelector('legend')?.textContent?.trim() ?? '';
 
       if (checked?.dataset.flag === 'cardio') cardio = true;
+      // La reponse la plus lourde a la question du moral
+      if (checked?.name === 'moral' && checked.dataset.score === '2') lowMood = true;
       if (checked) {
         answers.push({ question: legend, reponse: checked.dataset.label ?? '' });
       }
@@ -65,7 +75,11 @@ export function collect(
       const axis = inputs[0]?.dataset.axis as AxisKey | undefined;
       if (!axis) continue;
 
-      scorable.push({ axis, score: Number(checked?.dataset.score ?? 0) });
+      scorable.push({
+        axis,
+        score: Number(checked?.dataset.score ?? 0),
+        question: inputs[0]?.name,
+      });
     }
 
     for (const field of section.querySelectorAll<
@@ -78,11 +92,15 @@ export function collect(
       if (field.value.trim() && label) {
         answers.push({ question: label, reponse: field.value.trim() });
       }
+      if (field instanceof HTMLInputElement && field.type === 'number') {
+        numbers[field.name] = Number(field.value);
+      }
     }
   }
 
   const scored = scoreAnswers(scorable, axes);
-  return { scored, overall: overallRatio(scored), answers, cardio };
+  const underweight = isUnderweight(numbers.taille, numbers.poids, numbers.age || undefined);
+  return { scored, overall: overallRatio(scored), answers, cardio, underweight, lowMood };
 }
 
 /** Une etape est franchissable quand chaque groupe obligatoire a une reponse. */
@@ -156,7 +174,7 @@ export function initFunnel(root: HTMLElement, options: FunnelOptions): void {
 
   const showReport = () => {
     snapshot = collect(sections, axes);
-    const headline = headlineFor(snapshot.overall);
+    const headline = headlineFor(snapshot.overall, { underweight: snapshot.underweight });
 
     query<HTMLElement>('[data-report-title]').textContent = headline.title;
     query<HTMLElement>('[data-report-intro]').textContent = headline.intro;
@@ -188,12 +206,12 @@ export function initFunnel(root: HTMLElement, options: FunnelOptions): void {
       `;
       // Les textes passent par textContent : ils ne sont jamais interpretes
       item.querySelector('h3')!.textContent = axis.name;
-      item.querySelector('p')!.textContent =
-        axis.ratio >= 0.34 ? axis.high : axis.low;
+      item.querySelector('p')!.textContent = axisText(axis);
       list.append(item);
     }
 
     query<HTMLElement>('[data-report-cardio]').hidden = !snapshot.cardio;
+    query<HTMLElement>('[data-report-mood]').hidden = !snapshot.lowMood;
 
     form.hidden = true;
     report.hidden = false;
@@ -260,6 +278,7 @@ export function initFunnel(root: HTMLElement, options: FunnelOptions): void {
       prenom,
       email,
       telephone,
+      consentement: true,
       envoyeLe: now().toISOString(),
       synthese: snapshot.scored.map((axis) => ({
         axe: axis.name,

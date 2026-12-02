@@ -7,6 +7,7 @@
  * la personne n'a pas saisi son adresse et coche le consentement.
  */
 import { steps, TOTAL_STEPS } from '../lib/quiz-data';
+import { practitioner } from '../config';
 
 ---
 
@@ -156,10 +157,27 @@ import { steps, TOTAL_STEPS } from '../lib/quiz-data';
       </p>
     </div>
 
+    {/* Moral « difficile » : une main tendue, en plus du reste [Florie, 2026-11-27] */}
+    <div class="report__flag" data-report-mood hidden>
+      <p>
+        Si c'est lourd en ce moment, parlez-en aussi à votre médecin ou à un
+        proche. La Main Tendue vous écoute jour et nuit au{' '}
+        <a href="tel:143">143</a>.
+      </p>
+    </div>
+
     {/* Conclusion propre au profil, ecrite par le controleur */}
     <div class="report__solution">
       <h3>Ce qu'on peut en faire</h3>
       <div data-report-conclusion></div>
+      {/* La meme invitation, quel que soit le profil [Fidia, 2026-11-27] */}
+      <p class="report__invite">
+        J'aimerais en discuter avec vous.{' '}
+        <a href="/rendez-vous/">Choisissez un créneau de 15 minutes en visio</a>&nbsp;:
+        c'est offert et sans engagement. J'aimerais simplement vous connaître,
+        comprendre ce que vous vivez et ce dont vous avez besoin.
+      </p>
+      <p class="report__signature">À très bientôt,<br />{practitioner.firstName}</p>
     </div>
 
     <!-- Demande de rappel, apres le compte rendu et jamais avant -->
@@ -441,6 +459,18 @@ import { steps, TOTAL_STEPS } from '../lib/quiz-data';
   .report__solution p {
     margin-top: var(--space-xs);
     color: var(--color-text-muted);
+  }
+
+  /* L'invitation et la signature : la voix de Florie, a pleine couleur */
+  .report__solution .report__invite {
+    margin-top: var(--space-sm);
+    color: var(--color-text);
+  }
+
+  .report__solution .report__signature {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--color-green-deep);
   }
 
   .capture {

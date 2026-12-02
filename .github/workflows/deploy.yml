@@ -47,7 +47,8 @@ jobs:
       - run: npm run build
 
       # Seuls les fichiers modifiés sont envoyés. `config.php`, déposé à la
-      # main sur le serveur, n'est jamais touché.
+      # main sur le serveur, n'est jamais touché, pas plus que `bilans-cle.php`,
+      # la clé des bilans, créée sur le serveur au premier bilan reçu.
       - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -59,3 +60,4 @@ jobs:
           exclude: |
             **/.DS_Store
             api/config.php
+            api/bilans-cle.php
