@@ -117,6 +117,7 @@ describe('pages generees', () => {
       '/ateliers/',
       '/l-eau/',
       '/le-chiffre/',
+      '/eau-structuree/',
       '/mon-histoire/',
       '/rendez-vous/',
       '/contact/',
@@ -1006,6 +1007,35 @@ describe('le filtre du blog', () => {
 
     expect(base.some((r) => /display:/.test(r))).toBe(true);
     expect(masque.some((r) => /display:none/.test(r))).toBe(true);
+  });
+});
+
+/*
+ * L'entonnoir Sonatec [Fidia, 2026-12-03, « Amener au rendez-vous »] : une
+ * page a partager seule, hors du menu, qui mene aux quinze minutes, avec les
+ * textes de Florie tels qu'elle les a ecrits.
+ */
+describe('l\u2019entonnoir Sonatec', () => {
+  const html = () => pageFor('/eau-structuree/')!.html;
+
+  it('mene aux quinze minutes, du haut et du bas de la page', () => {
+    expect(html().match(/href="\/rendez-vous\/"[^>]*>\s*Réserver 15 min offertes/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('montre le film de Sonatec', () => {
+    expect(html()).toContain('/videos/eau-structuree-sonatec.mp4');
+  });
+
+  it('reprend les textes de Florie mot pour mot', () => {
+    const texte = html().replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ');
+    expect(texte).toContain('80 % de dépôt en moins et ce qui reste s\'enlève avec un coup de chiffon');
+    expect(texte).toContain('une meilleure élimination des toxines');
+    expect(texte).toContain('des outils que j\'utilise depuis seize ans');
+  });
+
+  it('reste hors du menu, comme /le-chiffre/', () => {
+    const menu = pageFor('/')!.html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? '';
+    expect(menu).not.toContain('/eau-structuree/');
   });
 });
 
