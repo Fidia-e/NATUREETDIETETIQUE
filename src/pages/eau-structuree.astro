@@ -2,12 +2,14 @@
 /*
  * Page entonnoir Sonatec [Fidia, 2026-12-03, « Amener au rendez-vous »].
  * Une page a partager seule, comme /le-chiffre/ : hors du menu, un seul but,
- * les quinze minutes offertes. Les textes sur Sonatec sont ceux de Florie,
+ * un formulaire que Florie recoit pour rappeler la personne [Fidia,
+ * 2026-12-03]. Les textes sur Sonatec sont ceux de Florie,
  * repris mot pour mot de son 2e jet de corrections : on n'y touche pas.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import VideoEmbed from '../components/VideoEmbed.astro';
 import Photo from '../components/Photo.astro';
+import LeadForm from '../components/LeadForm.astro';
 import { links, practitioner } from '../config';
 ---
 
@@ -26,7 +28,7 @@ import { links, practitioner } from '../config';
         départ de la démarche de Sonatec, qui travaille sur la filtration, la
         structuration et l'énergétisation de l'eau.
       </p>
-      <a class="button button--gold hook__cta" href="/rendez-vous/">Réserver 15 min offertes</a>
+      <a class="button button--gold hook__cta" href="#rappel">Je veux en parler</a>
     </div>
   </section>
 
@@ -107,21 +109,19 @@ import { links, practitioner } from '../config';
     </div>
   </section>
 
-  {/* Le seul but de la page : les quinze minutes */}
-  <section class="section section--green">
-    <div class="container cta">
-      <div>
+  {/* Le seul but de la page : que Florie rappelle la personne */}
+  <section class="section section--tight formulaire">
+    <div class="container formulaire__inner">
+      <div class="stack">
         <h2>Parlons de votre eau</h2>
         <p class="lead">
-          J'aimerais en discuter avec vous. Choisissez un créneau de 15 minutes
-          en visio&nbsp;: c'est offert et sans engagement. On regarde ensemble
-          l'eau que vous buvez, et si cette démarche a du sens pour vous.
+          Laissez-moi vos coordonnées&nbsp;: je vous rappelle pour en parler,
+          sans engagement. On regarde ensemble l'eau que vous buvez, et si
+          cette démarche a du sens pour vous.
         </p>
       </div>
-      <div class="cta__actions">
-        <a class="button button--gold" href="/rendez-vous/">Réserver 15 min offertes</a>
-        <a class="button button--ghost" href="/l-eau/">Tout sur l'eau</a>
-      </div>
+
+      <LeadForm page="eau-structuree" subject="de l'eau structurée" button="Rappelez-moi" />
     </div>
   </section>
 
@@ -212,23 +212,16 @@ import { links, practitioner } from '../config';
     color: var(--color-green-deep);
   }
 
-  .cta {
-    display: flex;
-    flex-wrap: wrap;
+  .formulaire {
+    background: var(--color-gold-wash);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .formulaire__inner {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: var(--space-xl);
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-  }
-
-  .cta .lead {
-    max-width: 52ch;
-    margin-top: var(--space-2xs);
-  }
-
-  .cta__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs);
   }
 
   .source {
@@ -239,7 +232,8 @@ import { links, practitioner } from '../config';
 
   @media (max-width: 60rem) {
     .film,
-    .florie {
+    .florie,
+    .formulaire__inner {
       grid-template-columns: 1fr;
     }
 

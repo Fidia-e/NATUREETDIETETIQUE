@@ -105,7 +105,7 @@ touche jamais : le jeton ne quitte pas le serveur.
 ### Les bilans du quiz et les dossiers clients
 
 Les bilans remplis sur le site arrivent dans l'espace admin de Florie, onglet
-« Bilans reçus » (`public/api/bilans.php`). L'onglet « Mes clients »
+« Demandes reçues » (`public/api/bilans.php`), avec les demandes de rappel des deux pages entonnoir. L'onglet « Mes clients »
 (`public/api/clients.php`) garde un dossier par personne : coordonnées, notes
 et documents (PDF, photos). Les deux partagent le même coffre
 (`public/api/coffre.php`). Il n'y a **rien à configurer** :

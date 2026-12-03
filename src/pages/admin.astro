@@ -41,7 +41,7 @@ import { practitioner, site } from '../config';
 
     {/* ---- Les deux rubriques, une fois connectée ---- */}
     <nav class="admin-tabs" id="tabs" aria-label="Rubriques" hidden>
-      <button class="admin-tab" type="button" id="tab-bilans">Bilans reçus</button>
+      <button class="admin-tab" type="button" id="tab-bilans">Demandes reçues</button>
       <button class="admin-tab" type="button" id="tab-clients">Mes clients</button>
       <button class="admin-tab" type="button" id="tab-articles">Mes articles</button>
     </nav>
@@ -49,10 +49,11 @@ import { practitioner, site } from '../config';
     {/* ---- Bilans reçus du quiz [Fidia, 2026-12-01, « elle est nulle en
          informatique, il faut lui simplifier au maximum »] ---- */}
     <section id="bilans-view" hidden>
-      <h2>Bilans reçus</h2>
+      {/* Les bilans du quiz et les demandes de rappel des pages entonnoir [Fidia, 2026-12-03] */}
+      <h2>Demandes reçues</h2>
       <p class="admin-hint">
-        Les bilans remplis sur le site arrivent ici, le plus récent en haut.
-        Ils s'effacent tout seuls au bout d'un an.
+        Les bilans remplis sur le site et les demandes de rappel arrivent ici,
+        le plus récent en haut. Ils s'effacent tout seuls au bout d'un an.
       </p>
       <ul class="admin-bilans" id="bilans"></ul>
     </section>
@@ -798,6 +799,11 @@ import { practitioner, site } from '../config';
   interface Bilan {
     id: string;
     recu: string;
+    /** Une demande de rappel n'a ni e-mail ni reponses. */
+    type?: 'rappel';
+    /** D'ou vient une demande de rappel : « la page Sonatec ». */
+    page?: string;
+    nom?: string;
     prenom: string;
     email: string;
     telephone: string;
@@ -952,13 +958,21 @@ import { practitioner, site } from '../config';
     return `Reçu le ${day} à ${time}`;
   };
 
+  const fullName = (bilan: Bilan) => [bilan.prenom, bilan.nom].filter(Boolean).join(' ');
+
   function renderBilan(bilan: Bilan) {
     const item = el('li', { className: 'admin-bilan' });
+    const callback = bilan.type === 'rappel';
 
     const head = el('div');
     head.append(
-      el('p', { className: 'admin-bilan__name', textContent: bilan.prenom }),
-      el('p', { className: 'admin-bilan__date', textContent: receivedOn(bilan.recu) })
+      el('p', { className: 'admin-bilan__name', textContent: fullName(bilan) }),
+      el('p', {
+        className: 'admin-bilan__date',
+        textContent: callback
+          ? `Demande de rappel, depuis ${bilan.page}. ${receivedOn(bilan.recu).replace('Reçu', 'Reçue')}`
+          : `Bilan du quiz. ${receivedOn(bilan.recu)}`,
+      })
     );
 
     // Appeler ou écrire d'un geste, depuis le téléphone comme depuis l'ordinateur.
@@ -968,13 +982,17 @@ import { practitioner, site } from '../config';
         className: 'button button--primary',
         href: `tel:${bilan.telephone.replace(/[^0-9+]/g, '')}`,
         textContent: `Appeler le ${bilan.telephone}`,
-      }),
-      el('a', {
-        className: 'button button--ghost',
-        href: `mailto:${bilan.email}`,
-        textContent: `Écrire à ${bilan.email}`,
       })
     );
+    if (bilan.email) {
+      contact.append(
+        el('a', {
+          className: 'button button--ghost',
+          href: `mailto:${bilan.email}`,
+          textContent: `Écrire à ${bilan.email}`,
+        })
+      );
+    }
 
     const summary = el('ul', { className: 'admin-bilan__summary' });
     summary.append(
@@ -992,13 +1010,12 @@ import { practitioner, site } from '../config';
     );
     details.append(el('summary', { textContent: 'Voir toutes ses réponses' }), answers);
 
+    item.append(head, contact);
+    // Une demande de rappel n'a rien d'autre a montrer
+    if (!callback) item.append(summary, details);
     item.append(
-      head,
-      contact,
-      summary,
-      details,
       linkButton('Ouvrir son dossier', () => openClientFromBilan(bilan)),
-      linkButton('Supprimer ce bilan', () => removeBilan(bilan))
+      linkButton(callback ? 'Supprimer cette demande' : 'Supprimer ce bilan', () => removeBilan(bilan))
     );
     return item;
   }
@@ -1006,12 +1023,12 @@ import { practitioner, site } from '../config';
   async function loadBilans() {
     show('bilans');
     const list = $('bilans');
-    list.replaceChildren(el('li', { textContent: 'Chargement des bilans…' }));
+    list.replaceChildren(el('li', { textContent: 'Chargement des demandes…' }));
     try {
       const { bilans } = (await api('list', undefined, BILANS_API)) as { bilans: Bilan[] };
       list.replaceChildren(...bilans.map(renderBilan));
       if (bilans.length === 0) {
-        list.append(el('li', { textContent: 'Aucun bilan reçu pour le moment.' }));
+        list.append(el('li', { textContent: 'Aucune demande reçue pour le moment.' }));
       }
     } catch (error) {
       list.replaceChildren();
@@ -1149,6 +1166,9 @@ import { practitioner, site } from '../config';
 
   /** Le bilan, recopie en tete des notes du dossier. */
   function bilanNotes(bilan: Bilan) {
+    if (bilan.type === 'rappel') {
+      return `Demande de rappel depuis ${bilan.page}, ${receivedOn(bilan.recu).replace('Reçu', 'reçue')}.\n`;
+    }
     return [
       `Bilan du quiz, ${receivedOn(bilan.recu).replace('Reçu', 'reçu')} :`,
       ...bilan.synthese.map((axis) => `- ${axis.axe} : ${levelWords(axis.niveau)}`),
@@ -1166,19 +1186,22 @@ import { practitioner, site } from '../config';
   async function openClientFromBilan(bilan: Bilan) {
     try {
       clients = (await api('list', undefined, CLIENTS_API)).clients;
-      const existing = clients.find((client) => client.email.toLowerCase() === bilan.email.toLowerCase());
+      // Sans e-mail (une demande de rappel), on ne devine pas : un nouveau dossier
+      const existing = bilan.email
+        ? clients.find((client) => client.email.toLowerCase() === bilan.email.toLowerCase())
+        : undefined;
       if (existing) {
         await openClient(existing.id);
         return;
       }
       const { client } = await api(
         'save',
-        { nom: bilan.prenom, telephone: bilan.telephone, email: bilan.email, notes: bilanNotes(bilan) },
+        { nom: fullName(bilan), telephone: bilan.telephone, email: bilan.email, notes: bilanNotes(bilan) },
         CLIENTS_API
       );
       fillClient(client);
       show('client');
-      say('Son dossier est créé, avec son bilan dans tes notes.');
+      say('Son dossier est créé, avec sa demande dans tes notes.');
     } catch (error) {
       say((error as Error).message, true);
     }
@@ -1266,7 +1289,8 @@ import { practitioner, site } from '../config';
     views.client.hidden || !clientDirty || confirm('Quitter sans enregistrer tes notes ?');
 
   async function removeBilan(bilan: Bilan) {
-    if (!confirm(`Supprimer définitivement le bilan de ${bilan.prenom} ?`)) return;
+    const what = bilan.type === 'rappel' ? 'la demande' : 'le bilan';
+    if (!confirm(`Supprimer définitivement ${what} de ${fullName(bilan)} ?`)) return;
     try {
       await api('delete', { id: bilan.id }, BILANS_API);
       say('Bilan supprimé.');

@@ -59,6 +59,12 @@ export const balanceVideoUrl: string | null =
 export const leadEndpoint: string | null = '/api/bilans.php?action=envoyer';
 
 /**
+ * Destination des demandes de rappel des deux pages entonnoir (/le-chiffre/
+ * et /eau-structuree/) : le meme serveur, dans l'espace de Florie.
+ */
+export const callbackEndpoint = '/api/bilans.php?action=rappel';
+
+/**
  * Destination du formulaire de contact.
  * Attendu : une URL qui accepte un POST (Formspree, Brevo, fonction
  * serverless...). Renseignee, le formulaire fonctionne meme sans JavaScript,

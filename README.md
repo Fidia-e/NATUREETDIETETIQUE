@@ -144,8 +144,11 @@ projet, images en AVIF, et le lecteur vidéo chargé seulement au clic.
 
 ## Les formulaires
 
-Deux formulaires : celui de la page contact et la capture de coordonnées de la
-page entonnoir `/le-chiffre/`. Les deux pointent sur `contactEndpoint`.
+Le formulaire de la page contact pointe sur `contactEndpoint`. Les deux pages
+entonnoir, `/le-chiffre/` et `/eau-structuree/`, portent une demande de rappel
+(`LeadForm.astro`) qui arrive dans l'espace de Florie, onglet « Demandes
+reçues », avec un e-mail pour la prévenir (`callbackEndpoint`,
+`public/api/bilans.php`).
 
 Renseignez-le et ils fonctionnent **même sans JavaScript**, le navigateur
 postant directement dessus ; le script se contente alors d'envoyer en

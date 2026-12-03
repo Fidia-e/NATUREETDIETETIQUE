@@ -228,6 +228,28 @@ class BackOffice {
     return this.bilans('POST', 'envoyer', body, { Cookie: '' });
   }
 
+  /** Le formulaire de rappel poste sans JavaScript : encode comme un formulaire. */
+  postForm(path: string, fields: Record<string, string>): Promise<{ status: number; location?: string }> {
+    const body = new URLSearchParams(fields).toString();
+    return new Promise((resolve, reject) => {
+      const req = request(
+        {
+          host: 'localhost',
+          port: this.port,
+          method: 'POST',
+          path,
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body) },
+        },
+        (res) => {
+          res.resume();
+          res.on('end', () => resolve({ status: res.statusCode ?? 0, location: res.headers.location }));
+        }
+      );
+      req.on('error', reject);
+      req.end(body);
+    });
+  }
+
   get bilansDir() {
     return join(this.dir, 'nd-bilans');
   }
@@ -1192,6 +1214,89 @@ describe('les bilans du quiz', () => {
     expect(readFileSync(join(ROOT, '.gitignore'), 'utf-8')).toContain('public/api/bilans-cle.php');
     expect(readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf-8')).toContain('api/bilans-cle.php');
     expect(readFileSync(join(ROOT, 'public/.htaccess'), 'utf-8')).toMatch(/FilesMatch[^\n]*bilans-cle/);
+  });
+});
+
+/** Une demande de rappel telle que l'envoie une page entonnoir. */
+const validRappel = (overrides: Record<string, unknown> = {}) => ({
+  page: 'eau-structuree',
+  prenom: 'Sacha',
+  nom: 'Exemple',
+  telephone: '+41 79 111 22 33',
+  consentement: true,
+  site: '',
+  ...overrides,
+});
+
+/*
+ * Les demandes de rappel des deux pages entonnoir [Fidia, 2026-12-03, « un
+ * formulaire que Florie recoit pour les rappeler »] : avec les bilans, dans
+ * son espace, un e-mail sans nom pour la prevenir. Chaque cas passe par une
+ * nouvelle instance : la limite d'envois par heure vaut pour tout le site.
+ */
+describe('les demandes de rappel', () => {
+  let site: BackOffice;
+  beforeAll(async () => {
+    site = new BackOffice();
+    await site.start();
+    await site.login();
+  }, 30000);
+  afterAll(() => site.stop());
+
+  const rappel = (body: object) => site.bilans('POST', 'rappel', body, { Cookie: '' });
+
+  it('arrive dans l\u2019espace de Florie, avec la page d\u2019ou elle vient', async () => {
+    expect((await rappel(validRappel())).status).toBe(201);
+    const { data } = await site.bilans('GET', 'list');
+    const demande = data.bilans.find((b: { prenom: string }) => b.prenom === 'Sacha');
+    expect(demande).toMatchObject({ type: 'rappel', nom: 'Exemple', telephone: '+41 79 111 22 33', page: 'la page Sonatec' });
+  });
+
+  it('previent Florie sans dire qui', async () => {
+    await rappel(validRappel({ prenom: 'Discrète', page: 'le-chiffre' }));
+    const mail = readFileSync(join(site.dir, 'nd-bilans-mails.txt'), 'utf-8');
+    expect(mail).toContain('Une demande de rappel est arrivée');
+    expect(mail).toContain('la page équilibre cellulaire');
+    expect(mail).not.toContain('Discrète');
+    expect(mail).not.toContain('+41 79 111');
+  });
+
+  it('refuse sans consentement, sans prenom, sans numero valable ou d\u2019une page inconnue', async () => {
+    expect((await rappel(validRappel({ consentement: false }))).status).toBe(400);
+    expect((await rappel(validRappel({ prenom: ' ' }))).status).toBe(400);
+    expect((await rappel(validRappel({ telephone: 'demain' }))).status).toBe(400);
+    expect((await rappel(validRappel({ page: 'ailleurs' }))).status).toBe(400);
+  });
+
+  it('ignore un robot qui remplit le piege, sans rien enregistrer', async () => {
+    const before = (await site.bilans('GET', 'list')).data.bilans.length;
+    expect((await rappel(validRappel({ prenom: 'Robot', site: 'http://spam.example' }))).status).toBe(201);
+    const after = (await site.bilans('GET', 'list')).data.bilans;
+    expect(after).toHaveLength(before);
+  });
+});
+
+describe('le formulaire de rappel sans JavaScript', () => {
+  it('enregistre la demande et renvoie la personne sur sa page', async () => {
+    const site = new BackOffice();
+    await site.start();
+    try {
+      const sent = await site.postForm('/api/bilans.php?action=rappel', {
+        page: 'le-chiffre',
+        prenom: 'Camille',
+        nom: '',
+        telephone: '079 000 00 00',
+        consentement: 'on',
+        site: '',
+      });
+      expect(sent.status).toBe(303);
+      expect(sent.location).toBe('/le-chiffre/?rappel=merci#rappel');
+      await site.login();
+      const { data } = await site.bilans('GET', 'list');
+      expect(data.bilans[0]).toMatchObject({ type: 'rappel', prenom: 'Camille' });
+    } finally {
+      site.stop();
+    }
   });
 });
 
