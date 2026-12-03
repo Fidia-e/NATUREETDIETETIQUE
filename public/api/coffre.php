@@ -82,9 +82,24 @@ function storage(string $sub = ''): string
     return $dir;
 }
 
+/**
+ * Le chiffrement demande l'extension PHP « sodium ». Sans elle, PHP s'arrêtait
+ * net sur une erreur 500 muette : vu sur la préprod le 2026-12-03, où elle
+ * n'était pas activée. Elle s'active dans cPanel, « Sélectionner une version
+ * de PHP », onglet Extensions.
+ */
+function requireSodium(): void
+{
+    if (!function_exists('sodium_crypto_secretbox')) {
+        error_log('Coffre : l’extension PHP sodium est absente. À activer dans cPanel, Sélectionner une version de PHP, Extensions.');
+        fail('L’enregistrement est impossible pour le moment. Préviens Fidia.', 503);
+    }
+}
+
 /** La clé de chiffrement. Absente, elle est créée, une fois pour toutes. */
 function secretKey(): string
 {
+    requireSodium();
     static $key = null;
     if ($key !== null) {
         return $key;
@@ -122,6 +137,7 @@ function secretKey(): string
 /** Chiffre et écrit d'un coup : un fichier n'est jamais à moitié écrit. */
 function writeSealed(string $path, string $plain): void
 {
+    requireSodium();
     $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
     $sealed = $nonce . sodium_crypto_secretbox($plain, $nonce, secretKey());
     $temporary = dirname($path) . '/.' . basename($path) . '.' . bin2hex(random_bytes(4)) . '.tmp';
@@ -136,6 +152,7 @@ function writeSealed(string $path, string $plain): void
 /** Lit et déchiffre. null si le fichier manque ou ne s'ouvre pas avec la clé. */
 function readSealed(string $path): ?string
 {
+    requireSodium();
     $sealed = is_file($path) ? (string) file_get_contents($path) : '';
     if (strlen($sealed) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
         return null;
