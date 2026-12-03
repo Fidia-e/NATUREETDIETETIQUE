@@ -1,0 +1,250 @@
+---
+/*
+ * Page entonnoir Sonatec [Fidia, 2026-12-03, « Amener au rendez-vous »].
+ * Une page a partager seule, comme /le-chiffre/ : hors du menu, un seul but,
+ * les quinze minutes offertes. Les textes sur Sonatec sont ceux de Florie,
+ * repris mot pour mot de son 2e jet de corrections : on n'y touche pas.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import VideoEmbed from '../components/VideoEmbed.astro';
+import Photo from '../components/Photo.astro';
+import { links, practitioner } from '../config';
+---
+
+<BaseLayout
+  title="L'eau structurée selon Sonatec"
+  description="Filtration, structuration et énergétisation de l'eau : la démarche de Sonatec en deux minutes, et quinze minutes offertes pour en parler avec Florie."
+>
+  <section class="hook">
+    <div class="container hook__inner">
+      <p class="eyebrow">L'eau que vous buvez</p>
+      <h1>Nous sommes faits d'eau à 70&nbsp;%. Quelle eau buvez-vous&nbsp;?</h1>
+      <p class="lead hook__lead">
+        L'eau du robinet est contrôlée et potable. Elle transporte aussi des
+        résidus que le traitement ne retire pas tous, et son passage sous
+        pression dans les canalisations n'a rien de naturel. C'est le point de
+        départ de la démarche de Sonatec, qui travaille sur la filtration, la
+        structuration et l'énergétisation de l'eau.
+      </p>
+      <a class="button button--gold hook__cta" href="/rendez-vous/">Réserver 15 min offertes</a>
+    </div>
+  </section>
+
+  <section class="section section--wash">
+    <div class="container film">
+      <div class="stack film__texte">
+        <h2>Leur démarche, en deux minutes</h2>
+        <p>
+          Dans ce film, Sonatec présente sa façon de travailler l'eau&nbsp;: la
+          filtrer, la structurer et l'énergétiser.
+        </p>
+      </div>
+
+      {/* Le meme film que la page de l'eau, avec l'accord de Sonatec */}
+      <VideoEmbed
+        file="/videos/eau-structuree-sonatec.mp4"
+        title="L'eau structurée selon Sonatec"
+        duration="2 min 14"
+        poster="video-eau"
+        posterAlt="Aperçu de la vidéo : une goutte d'eau perlant sur une feuille verte"
+        label="Le film de Sonatec"
+      />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <p class="eyebrow">Ce que propose Sonatec</p>
+      <h2>Ce qu'ils proposent</h2>
+
+      <div class="grid grid--2 effets">
+        <article class="effet">
+          <h3>Le calcaire</h3>
+          <p>
+            Sur le calcaire, leur promesse est concrète et vérifiable sur une
+            installation&nbsp;: 80&nbsp;% de dépôt en moins et ce qui reste
+            s'enlève avec un coup de chiffon.
+          </p>
+        </article>
+
+        <article class="effet">
+          <h3>L'énergétisation</h3>
+          <p>
+            Ils vont ensuite plus loin et c'est unique&nbsp;: l'énergétisation.
+            Il s'agit d'une eau qui reçoit et conserve des «&nbsp;fréquences&nbsp;»
+            et des «&nbsp;informations vibratoires&nbsp;», avec une organisation
+            moléculaire particulière, et des bénéfices annoncés sur le transit,
+            l'absorption des vitamines, la vitalité des cellules et une meilleure
+            élimination des toxines.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--wash">
+    <div class="container florie">
+      <Photo
+        name="florie-montagne"
+        alt={`${practitioner.fullName} en randonnée, sac au dos et bâtons en main, souriante au-dessus d'un lac de montagne`}
+        width={660}
+        height={880}
+        ratio="4 / 5"
+        focus="center 40%"
+      />
+
+      <div class="stack">
+        <p class="eyebrow">Pourquoi je vous en parle</p>
+        <h2>Seize ans avec cette eau</h2>
+        <p>
+          Je vous présente cette approche parce qu'elle fait partie des outils
+          que j'utilise depuis seize ans. Toutefois, si elle ne résonne pas avec
+          vous, vous êtes tout à fait libre de la laisser de côté. Elle ne
+          constitue en aucun cas une condition à notre accompagnement.
+        </p>
+        <p class="florie__signature">{practitioner.fullName}</p>
+      </div>
+    </div>
+  </section>
+
+  {/* Le seul but de la page : les quinze minutes */}
+  <section class="section section--green">
+    <div class="container cta">
+      <div>
+        <h2>Parlons de votre eau</h2>
+        <p class="lead">
+          J'aimerais en discuter avec vous. Choisissez un créneau de 15 minutes
+          en visio&nbsp;: c'est offert et sans engagement. On regarde ensemble
+          l'eau que vous buvez, et si cette démarche a du sens pour vous.
+        </p>
+      </div>
+      <div class="cta__actions">
+        <a class="button button--gold" href="/rendez-vous/">Réserver 15 min offertes</a>
+        <a class="button button--ghost" href="/l-eau/">Tout sur l'eau</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <p class="source">
+        Le film et la démarche présentés ici sont ceux de{' '}
+        <a href={links.sonatec} target="_blank" rel="noopener noreferrer">Sonatec</a>,
+        avec leur accord.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hook {
+    padding-top: var(--space-2xl);
+    padding-bottom: var(--space-2xl);
+    background:
+      radial-gradient(58rem 30rem at 82% -14%, var(--color-gold-wash), transparent 62%),
+      radial-gradient(46rem 28rem at 2% 108%, var(--color-green-wash), transparent 66%);
+  }
+
+  .hook__inner {
+    max-width: 46rem;
+  }
+
+  .hook h1 {
+    max-width: 22ch;
+  }
+
+  .hook__lead {
+    max-width: 56ch;
+    margin-top: var(--space-md);
+  }
+
+  .hook__cta {
+    margin-top: var(--space-lg);
+  }
+
+  .film {
+    display: grid;
+    /* Le film est en 16/9 : il lui faut la plus large des deux colonnes */
+    grid-template-columns: 1fr 1.1fr;
+    gap: var(--space-xl);
+    align-items: center;
+  }
+
+  .film__texte {
+    max-width: 44ch;
+  }
+
+  .effets {
+    margin-top: var(--space-lg);
+  }
+
+  /* Un fond teinte et quatre coins pareils, sans trait sur un cote */
+  .effet {
+    padding: var(--space-md);
+    background: var(--color-green-wash);
+    border-radius: var(--radius-md);
+  }
+
+  .effet h3 {
+    font-size: var(--text-lg);
+    color: var(--color-green-deep);
+  }
+
+  .effet p {
+    margin-top: var(--space-xs);
+    max-width: 58ch;
+  }
+
+  .florie {
+    display: grid;
+    grid-template-columns: 0.7fr 1.3fr;
+    gap: var(--space-xl);
+    align-items: center;
+  }
+
+  .florie .stack {
+    max-width: 52ch;
+  }
+
+  .florie__signature {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--color-green-deep);
+  }
+
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+
+  .cta .lead {
+    max-width: 52ch;
+    margin-top: var(--space-2xs);
+  }
+
+  .cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .source {
+    max-width: 72ch;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  @media (max-width: 60rem) {
+    .film,
+    .florie {
+      grid-template-columns: 1fr;
+    }
+
+    .florie :global(.photo) {
+      max-width: 20rem;
+    }
+  }
+</style>
