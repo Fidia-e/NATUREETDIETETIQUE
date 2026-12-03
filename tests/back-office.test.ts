@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
@@ -1304,6 +1304,30 @@ describe('les dossiers clients', () => {
     expect((await bo.clients('POST', 'delete', { id })).status).toBe(200);
     expect(existsSync(join(clientsDir(), id))).toBe(false);
     expect((await bo.clients('GET', `get&id=${id}`)).status).toBe(404);
+  });
+
+  /*
+   * Sur la preprod, l'extension sodium n'etait pas activee : PHP s'arretait
+   * sur une erreur 500 muette [2026-12-03]. Le coffre le dit desormais, au
+   * journal du serveur, et repond une erreur lisible.
+   */
+  it('dit clairement qu\u2019il manque l\u2019extension sodium', () => {
+    const run = spawnSync(
+      'php',
+      [
+        '-d',
+        'disable_functions=sodium_crypto_secretbox',
+        '-r',
+        `$_SERVER['SCRIPT_FILENAME'] = 'test';
+         register_shutdown_function(fn() => print("\\nSTATUT " . http_response_code()));
+         require '${join(ROOT, 'public/api/coffre.php')}';
+         writeSealed(sys_get_temp_dir() . '/nd-sans-sodium', 'secret');`,
+      ],
+      { encoding: 'utf-8', env: { ...process.env, BO_LOCAL_CONFIG: join(ROOT, 'tools/local-config.php') } }
+    );
+    expect(run.stdout).toContain('Préviens Fidia');
+    expect(run.stdout).toContain('STATUT 503');
+    expect(run.stderr + run.stdout).toContain('extension PHP sodium est absente');
   });
 
   it('partage la cle des bilans, et interdit d\u2019ouvrir le coffre depuis un navigateur', async () => {
