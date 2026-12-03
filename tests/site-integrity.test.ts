@@ -1109,6 +1109,10 @@ describe('la page entonnoir', () => {
   it('attribue le compteur a sa source et le date', () => {
     const html = pageFor('/le-chiffre/')!.html;
     expect(html).toContain('Chiffre communiqué par Zinzino');
+    // Relu chaque jour : la date du dernier releve, au jour pres [2026-12-03]
+    expect(html).toMatch(/Dernier relevé le \d{1,2} \S+ \d{4}/);
+    // Le chiffre en milliers separes par des espaces insecables, jamais des apostrophes
+    expect(html).toMatch(/compteur__nombre[^>]*>\d{1,3}(\u00a0\d{3})+</);
   });
 
   it('n\u2019affiche aucun temoignage tant qu\u2019il n\u2019y en a pas', () => {

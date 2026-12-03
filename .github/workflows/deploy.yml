@@ -8,6 +8,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Chaque nuit, pour relire le compteur de tests de Zinzino (/le-chiffre/).
+  # Seule la page qui change part sur le serveur.
+  schedule:
+    - cron: '17 3 * * *'
 
 # Deux enregistrements rapprochés : la seconde mise en ligne attend la
 # première au lieu de se croiser avec elle sur le serveur.
@@ -43,6 +47,9 @@ jobs:
           restore-keys: astro-assets-
 
       - run: npm ci
+
+      # Le chiffre du jour. En cas d'échec, l'ancien reste : jamais bloquant.
+      - run: npm run compteur
 
       - run: npm run build
 
