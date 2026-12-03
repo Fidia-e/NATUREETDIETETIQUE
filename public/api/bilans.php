@@ -2,7 +2,9 @@
 /*
   =========================================================================
    Les bilans du quiz : reçus du site, gardés sur le serveur, lus par Florie
-   dans son espace admin [Fidia, 2026-12-01].
+   dans son espace admin [Fidia, 2026-12-01]. Les demandes de rappel des deux
+   pages entonnoir arrivent au même endroit [Fidia, 2026-12-03, « un
+   formulaire que Florie reçoit pour les rappeler »].
 
    Tout est fait pour que Florie n'ait rien à régler :
    - elle se connecte avec le mot de passe du blog, rien de plus ;
@@ -30,6 +32,11 @@ const MAX_PER_HOUR = 5;
 const KEEP_DAYS = 365;
 // Même adresse que contact.email dans src/config.ts : un test le vérifie.
 const NOTIFY_EMAIL = 'fdeternod@deternodf.ch';
+// Les pages qui portent le formulaire de rappel, et leur nom pour Florie.
+const CALLBACK_PAGES = [
+    'le-chiffre' => 'la page équilibre cellulaire',
+    'eau-structuree' => 'la page Sonatec',
+];
 
 /** Les bilans de plus d'un an s'effacent, sans que personne ait à y penser. */
 function purge(string $dir): void
@@ -42,6 +49,35 @@ function purge(string $dir): void
     }
 }
 
+/**
+ * Quelques envois par heure et par adresse, bilans et rappels confondus :
+ * assez pour une personne qui recommence, trop peu pour remplir le serveur.
+ */
+function rateFile(): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'inconnu');
+    return sys_get_temp_dir() . '/nd-bilans-' . hash('sha256', $ip) . '.json';
+}
+
+/** Les envois de la dernière heure, ou arrête s'il y en a déjà trop. */
+function checkRate(): array
+{
+    $recent = array_values(array_filter(
+        json_decode((string) @file_get_contents(rateFile()), true) ?: [],
+        fn($time) => is_int($time) && $time > time() - 3600
+    ));
+    if (count($recent) >= MAX_PER_HOUR) {
+        fail('Trop d’envois depuis cette connexion. Réessayez dans une heure.', 429);
+    }
+    return $recent;
+}
+
+function countSend(array $recent): void
+{
+    $recent[] = time();
+    file_put_contents(rateFile(), json_encode($recent), LOCK_EX);
+}
+
 /** L'hôte de la demande, pour le lien de l'e-mail, s'il a une forme saine. */
 function host(): string
 {
@@ -50,19 +86,18 @@ function host(): string
 }
 
 /** Prévient Florie. Aucune donnée de la personne ne part dans l'e-mail. */
-function notify(): void
+function notify(string $subject = 'Un nouveau bilan est arrivé', string $what = 'Un nouveau bilan est arrivé sur ton site.'): void
 {
     $to = settings()['notify'] ?? NOTIFY_EMAIL;
     if (!$to) {
         return;
     }
     $host = host();
-    $subject = 'Un nouveau bilan est arrivé';
     $body = "Bonjour Florie,\n\n"
-        . "Un nouveau bilan est arrivé sur ton site.\n\n"
+        . "$what\n\n"
         . "Pour le lire, ouvre https://$host/admin/\n"
         . "et entre le même mot de passe que pour le blog.\n\n"
-        . "Par prudence, cet e-mail ne dit rien de la personne ni de ses réponses.\n";
+        . "Par prudence, cet e-mail ne dit rien de la personne.\n";
     $domain = preg_replace('/^(www|test)\./', '', explode(':', $host)[0]);
     $headers = [
         'From' => "Nature & diététique <no-reply@$domain>",
@@ -95,17 +130,7 @@ if ($action === 'envoyer' && $method === 'POST') {
         fail('Requête illisible.');
     }
 
-    // Quelques envois par heure et par adresse : assez pour une personne qui
-    // recommence, trop peu pour remplir le serveur.
-    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'inconnu');
-    $counter = sys_get_temp_dir() . '/nd-bilans-' . hash('sha256', $ip) . '.json';
-    $recent = array_values(array_filter(
-        json_decode((string) @file_get_contents($counter), true) ?: [],
-        fn($time) => is_int($time) && $time > time() - 3600
-    ));
-    if (count($recent) >= MAX_PER_HOUR) {
-        fail('Trop d’envois depuis cette connexion. Réessayez dans une heure.', 429);
-    }
+    $recent = checkRate();
 
     // Données de santé : rien ne s'enregistre sans consentement explicite.
     if (($input['consentement'] ?? null) !== true) {
@@ -150,10 +175,69 @@ if ($action === 'envoyer' && $method === 'POST') {
     $bilan = ['id' => $id, 'recu' => date('c')] + $bilan;
     writeSealed("$dir/$id.bilan", json_encode($bilan, JSON_UNESCAPED_UNICODE));
 
-    $recent[] = time();
-    file_put_contents($counter, json_encode($recent), LOCK_EX);
+    countSend($recent);
     purge($dir);
     notify();
+    respond(['ok' => true], 201);
+}
+
+// ---- Une demande de rappel, depuis une page entonnoir : ouverte à tous ----
+
+if ($action === 'rappel' && $method === 'POST') {
+    // Sans JavaScript, le navigateur poste le formulaire lui-même : on le lit,
+    // puis on renvoie la personne sur sa page.
+    $asForm = str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'application/x-www-form-urlencoded');
+    if ($asForm) {
+        $input = $_POST;
+        $input['consentement'] = isset($_POST['consentement']);
+    } else {
+        $raw = (string) file_get_contents('php://input', false, null, 0, MAX_BODY_BYTES + 1);
+        $input = strlen($raw) > MAX_BODY_BYTES ? null : json_decode($raw, true);
+    }
+    if (!is_array($input)) {
+        fail('Requête illisible.');
+    }
+    // Le piège à robots est rempli : on fait comme si tout allait bien.
+    if (text($input['site'] ?? '', 200) !== '') {
+        respond(['ok' => true], 201);
+    }
+    $recent = checkRate();
+    if (($input['consentement'] ?? null) !== true) {
+        fail('Merci de cocher la case pour que je puisse vous rappeler.');
+    }
+    $page = (string) ($input['page'] ?? '');
+    if (!isset(CALLBACK_PAGES[$page])) {
+        fail('Requête illisible.');
+    }
+    $demande = [
+        'prenom' => text($input['prenom'] ?? '', 80),
+        'nom' => text($input['nom'] ?? '', 80),
+        'telephone' => text($input['telephone'] ?? '', 30),
+    ];
+    if ($demande['prenom'] === '') {
+        fail('Le prénom manque.');
+    }
+    if (preg_match('/^[0-9+().\/\s-]{6,30}$/', $demande['telephone']) !== 1) {
+        fail('Le numéro de téléphone n’est pas valide.');
+    }
+
+    $dir = storage();
+    $id = newId();
+    // Même forme qu'un bilan, sans réponses : l'espace admin les montre ensemble.
+    $demande = ['id' => $id, 'recu' => date('c'), 'type' => 'rappel', 'page' => CALLBACK_PAGES[$page]]
+        + $demande + ['email' => '', 'synthese' => [], 'reponses' => []];
+    writeSealed("$dir/$id.bilan", json_encode($demande, JSON_UNESCAPED_UNICODE));
+
+    countSend($recent);
+    purge($dir);
+    notify(
+        'Une demande de rappel est arrivée',
+        'Quelqu’un demande que tu le rappelles, depuis ' . CALLBACK_PAGES[$page] . '.'
+    );
+    if ($asForm) {
+        header('Location: /' . $page . '/?rappel=merci#rappel', true, 303);
+        exit;
+    }
     respond(['ok' => true], 201);
 }
 

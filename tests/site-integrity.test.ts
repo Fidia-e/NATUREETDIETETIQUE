@@ -1018,8 +1018,11 @@ describe('le filtre du blog', () => {
 describe('l\u2019entonnoir Sonatec', () => {
   const html = () => pageFor('/eau-structuree/')!.html;
 
-  it('mene aux quinze minutes, du haut et du bas de la page', () => {
-    expect(html().match(/href="\/rendez-vous\/"[^>]*>\s*Réserver 15 min offertes/g)?.length).toBeGreaterThanOrEqual(2);
+  // Le but devient un rappel par Florie [Fidia, 2026-12-03] : le bouton du
+  // haut mene au formulaire du bas.
+  it('mene au formulaire de rappel, du haut de la page', () => {
+    expect(html()).toMatch(/href="#rappel"[^>]*>\s*Je veux en parler/);
+    expect(html()).toMatch(/<form[^>]*id="rappel"/);
   });
 
   it('montre le film de Sonatec', () => {
@@ -1043,7 +1046,19 @@ describe('les formulaires', () => {
   const formulaires = [
     { page: '/contact/', marque: 'data-contact' },
     { page: '/le-chiffre/', marque: 'data-lead' },
+    { page: '/eau-structuree/', marque: 'data-lead' },
   ];
+
+  // Les deux entonnoirs envoient leur demande de rappel a Florie [2026-12-03]
+  it('envoie les demandes de rappel des entonnoirs dans l\u2019espace de Florie', () => {
+    for (const page of ['le-chiffre', 'eau-structuree']) {
+      const html = pageFor(`/${page}/`)!.html;
+      expect(html, page).toMatch(/<form[^>]*data-page="([^"]+)"/);
+      expect(html.match(/<form[^>]*data-page="([^"]+)"/)![1], page).toBe(page);
+      expect(html, page).toContain('action="/api/bilans.php?action=rappel"');
+      expect(html, page).toMatch(/<form[^>]*method="post"/);
+    }
+  });
 
   it('expose un formulaire sur la page contact et sur l\u2019entonnoir', () => {
     for (const { page, marque } of formulaires) {

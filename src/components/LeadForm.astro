@@ -1,19 +1,33 @@
 ---
 /**
- * Capture de coordonnees de la page entonnoir.
+ * Demande de rappel des pages entonnoir [Fidia, 2026-12-03, « un formulaire
+ * que Florie reçoit pour les rappeler »]. Elle arrive dans l'espace de
+ * Florie, avec les bilans, et un e-mail la prévient (public/api/bilans.php).
  * Volontairement court : trois champs, un consentement. Chaque champ en plus
  * coute des reponses.
  */
-import { contact, contactEndpoint } from '../config';
+import { callbackEndpoint, contact } from '../config';
+
+interface Props {
+  /** La page qui l'envoie : Florie voit d'ou vient la demande. */
+  page: 'le-chiffre' | 'eau-structuree';
+  /** Le sujet du rappel, dans la phrase de consentement. */
+  subject: string;
+  button: string;
+}
+
+const { page, subject, button } = Astro.props;
 ---
 
 <form
   class="lead"
+  id="rappel"
   data-lead
-  method="post"
-  action={contactEndpoint ?? undefined}
-  data-endpoint={contactEndpoint ?? ''}
+  data-page={page}
+  data-endpoint={callbackEndpoint}
   data-fallback={contact.email}
+  method="post"
+  action={callbackEndpoint}
 >
   <div class="lead__grid">
     <label class="lead__field">
@@ -43,14 +57,14 @@ import { contact, contactEndpoint } from '../config';
   <label class="lead__consent">
     <input type="checkbox" name="consentement" required />
     <span>
-      J'accepte d'être recontactée au sujet du bilan d'équilibre cellulaire.
-      Mes coordonnées ne servent à rien d'autre.{' '}
+      J'accepte que Florie me rappelle au sujet {subject}. Mes coordonnées ne
+      servent à rien d'autre.{' '}
       <a href="/mentions-legales/#vos-donnees">Voir les mentions de confidentialité</a>
     </span>
   </label>
 
   <button class="button button--gold lead__envoi" type="submit" data-lead-submit>
-    Je veux connaître mon chiffre
+    {button}
   </button>
 
   <p class="lead__note">
@@ -176,7 +190,7 @@ import { contact, contactEndpoint } from '../config';
   if (form) {
     const status = form.querySelector<HTMLElement>('[data-lead-status]')!;
     const submit = form.querySelector<HTMLButtonElement>('[data-lead-submit]')!;
-    const endpoint = form.dataset.endpoint || null;
+    const endpoint = form.dataset.endpoint!;
     const fallback = form.dataset.fallback!;
 
     const dire = (etat: 'ok' | 'error' | 'pending', texte: string) => {
@@ -186,47 +200,34 @@ import { contact, contactEndpoint } from '../config';
     };
 
     form.addEventListener('submit', async (event) => {
+      event.preventDefault();
       if (!form.reportValidity()) return;
       const data = new FormData(form);
 
-      // Le piege est rempli : c'est un robot
-      if (String(data.get('site') ?? '').trim()) {
-        event.preventDefault();
-        dire('ok', 'Merci, vos coordonnées sont bien arrivées.');
-        return;
-      }
-
-      if (!endpoint) {
-        event.preventDefault();
-        const lignes = [
-          `Prénom : ${data.get('prenom')}`,
-          `Nom : ${data.get('nom') || 'non renseigné'}`,
-          `Téléphone : ${data.get('telephone')}`,
-          '',
-          'Demande : être recontacté au sujet du bilan d’équilibre cellulaire.',
-        ];
-        window.location.href = `mailto:${fallback}?subject=${encodeURIComponent(
-          'Je veux connaître mon chiffre'
-        )}&body=${encodeURIComponent(lignes.join('\n'))}`;
-        dire('ok', 'Votre messagerie vient de s’ouvrir : il ne reste qu’à envoyer.');
-        return;
-      }
-
-      event.preventDefault();
       submit.disabled = true;
       dire('pending', 'Envoi en cours…');
 
       try {
         const reponse = await fetch(endpoint, {
           method: 'POST',
-          headers: { Accept: 'application/json' },
-          body: data,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            page: form.dataset.page,
+            prenom: String(data.get('prenom') ?? ''),
+            nom: String(data.get('nom') ?? ''),
+            telephone: String(data.get('telephone') ?? ''),
+            consentement: data.get('consentement') !== null,
+            // Le piege a robots part tel quel : le serveur ignore la demande s'il est rempli
+            site: String(data.get('site') ?? ''),
+          }),
         });
-        if (!reponse.ok) throw new Error(String(reponse.status));
+        const resultat = await reponse.json().catch(() => ({}));
+        if (!reponse.ok) throw new Error(resultat.error ?? '');
         form.reset();
         dire('ok', 'Merci. Je vous rappelle très vite pour en parler.');
-      } catch {
-        dire('error', `L’envoi a échoué. Écrivez-moi directement à ${fallback}.`);
+      } catch (erreur) {
+        const message = (erreur as Error).message;
+        dire('error', message || `L’envoi a échoué. Écrivez-moi directement à ${fallback}.`);
         submit.disabled = false;
       }
     });
