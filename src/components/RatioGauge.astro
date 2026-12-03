@@ -3,13 +3,18 @@
  * Jauge du rapport omega-6 / omega-3.
  * Illustration du propos, pas une mesure : les reperes affiches servent a
  * situer la zone visee par rapport a ce que l'on observe couramment.
+ *
+ * Ce qu'on observe avant un reequilibrage, c'est 25:1 ou plus [Fidia,
+ * 2026-12-03] : l'echelle va donc de 3:1 a 25:1, et le repere se pose au
+ * bout. De 3 a 25, chaque point vaut 360 / 22 unites de la barre.
  */
 ---
 
 <figure class="gauge">
   <svg viewBox="0 0 400 132" role="img" aria-labelledby="gauge-title">
     <title id="gauge-title">
-      Échelle du rapport oméga-6 sur oméga-3, de 3 pour 1 à 20 pour 1
+      Échelle du rapport oméga-6 sur oméga-3, de 3 pour 1 à 25 pour 1 et plus.
+      Souvent observé avant un rééquilibrage : 25 pour 1 ou plus
     </title>
 
     <defs>
@@ -24,8 +29,8 @@
 
     <g font-size="13" font-weight="700" fill="#5F6B64">
       <text x="20" y="42">3:1</text>
-      <text x="200" y="42" text-anchor="middle">9:1</text>
-      <text x="380" y="42" text-anchor="end">20:1</text>
+      <text x="216" y="42" text-anchor="middle">15:1</text>
+      <text x="380" y="42" text-anchor="end">25:1</text>
     </g>
 
     <g>
@@ -36,11 +41,11 @@
     </g>
 
     <g>
-      <line x1="300" y1="46" x2="300" y2="76" stroke="#8A7671" stroke-width="3" stroke-linecap="round"></line>
-      <text x="300" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="#8A7671">
-        Souvent observé
+      <line x1="372" y1="46" x2="372" y2="76" stroke="#8A7671" stroke-width="3" stroke-linecap="round"></line>
+      <text x="380" y="98" text-anchor="end" font-size="13" font-weight="700" fill="#8A7671">
+        Souvent observé : 25:1 ou plus
       </text>
-      <text x="300" y="116" text-anchor="middle" font-size="12" fill="#8A7671">
+      <text x="380" y="116" text-anchor="end" font-size="12" fill="#8A7671">
         avant un rééquilibrage
       </text>
     </g>

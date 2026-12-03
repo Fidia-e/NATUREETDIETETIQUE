@@ -612,6 +612,15 @@ describe('le schema cellulaire', () => {
     expect(html.indexOf('id="cellules"')).toBeLessThan(html.indexOf('id="balancetest"'));
   });
 
+  // Ce qu'on observe avant un reequilibrage : 25:1 ou plus [Fidia, 2026-12-03]
+  it('situe le rapport souvent observe a 25:1 ou plus, sur l\u2019accueil et l\u2019entonnoir', () => {
+    for (const url of ['/', '/le-chiffre/']) {
+      const html = pageFor(url)!.html;
+      expect(html, url).toContain('Souvent observé : 25:1 ou plus');
+      expect(html, url).not.toMatch(/>\s*20:1\s*</);
+    }
+  });
+
   it('porte les deux etats de membrane et le rapport 3:1', () => {
     const html = pageFor('/')!.html;
     expect(html).toContain('Membrane dure, rigide');
@@ -1109,6 +1118,10 @@ describe('la page entonnoir', () => {
   it('attribue le compteur a sa source et le date', () => {
     const html = pageFor('/le-chiffre/')!.html;
     expect(html).toContain('Chiffre communiqué par Zinzino');
+    // Relu chaque jour : la date du dernier releve, au jour pres [2026-12-03]
+    expect(html).toMatch(/Dernier relevé le \d{1,2} \S+ \d{4}/);
+    // Le chiffre en milliers separes par des espaces insecables, jamais des apostrophes
+    expect(html).toMatch(/compteur__nombre[^>]*>\d{1,3}(\u00a0\d{3})+</);
   });
 
   it('n\u2019affiche aucun temoignage tant qu\u2019il n\u2019y en a pas', () => {

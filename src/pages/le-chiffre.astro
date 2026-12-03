@@ -19,8 +19,12 @@ const temoignages: {
   apres?: string;
 }[] = [];
 
-const compteur = testsRealises.nombre.toLocaleString('fr-CH').replace(/ | /g, ' ');
-const releve = new Date(testsRealises.releveLe).toLocaleDateString('fr-FR', {
+// Comme Zinzino l'ecrit, « 1 972 077 », avec des espaces insecables : le
+// format suisse de Node donnait des apostrophes, « 1'972'077 » [2026-12-03].
+const compteur = testsRealises.nombre.toLocaleString('fr-FR').replace(/[\s\u00a0\u202f]/g, '\u00a0');
+// Relu chaque jour : la date du releve, au jour pres
+const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString('fr-FR', {
+  day: 'numeric',
   month: 'long',
   year: 'numeric',
 });
@@ -86,8 +90,8 @@ const releve = new Date(testsRealises.releveLe).toLocaleDateString('fr-FR', {
       <p class="compteur__label">Tests réalisés à ce jour</p>
       <p class="compteur__nombre">{compteur}</p>
       <p class="compteur__note">
-        Chiffre communiqué par Zinzino, relevé en {releve}. Il avance tous les
-        jours : de nouveaux tests sont réalisés en permanence.
+        Chiffre communiqué par Zinzino sur son site, relevé chaque jour.
+        Dernier relevé le {releve}.
       </p>
     </div>
   </section>

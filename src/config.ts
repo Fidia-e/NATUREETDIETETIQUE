@@ -1,3 +1,5 @@
+import compteurZinzino from './data/tests-realises.json';
+
 /** Donnees de la structure, rassemblees ici pour n'avoir qu'un seul endroit a modifier. */
 export const site = {
   name: 'Nature & diététique',
@@ -75,12 +77,11 @@ export const contactEndpoint: string | null = null;
 
 /**
  * Compteur de tests realises, affiche sur la page entonnoir.
- * Chiffre communique par Zinzino : il avance en permanence, d'ou la date.
+ * Chiffre publie par Zinzino sur son site, relu a chaque construction et
+ * chaque nuit par scripts/compteur-zinzino.mjs [Fidia, 2026-12-03]. Le
+ * fichier garde le dernier chiffre connu si la lecture echoue.
  */
-export const testsRealises = {
-  nombre: 1_889_176,
-  releveLe: '2026-10-24',
-};
+export const testsRealises: { nombre: number; releveLe: string } = compteurZinzino;
 
 /** Liens vers les partenaires et les boutiques. */
 export const links = {

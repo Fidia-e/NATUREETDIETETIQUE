@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "eco": "astro build && node scripts/ecoindex.mjs",
     "bo": "npm run build && BO_LOCAL_CONFIG=\"$PWD/tools/local-config.php\" PHP_CLI_SERVER_WORKERS=4 php -S localhost:4400 -t dist tools/local-server.php",
-    "password": "php tools/set-password.php"
+    "password": "php tools/set-password.php",
+    "compteur": "node scripts/compteur-zinzino.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",
