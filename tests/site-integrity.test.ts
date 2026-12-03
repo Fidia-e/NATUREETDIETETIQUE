@@ -612,6 +612,15 @@ describe('le schema cellulaire', () => {
     expect(html.indexOf('id="cellules"')).toBeLessThan(html.indexOf('id="balancetest"'));
   });
 
+  // Ce qu'on observe avant un reequilibrage : 25:1 ou plus [Fidia, 2026-12-03]
+  it('situe le rapport souvent observe a 25:1 ou plus, sur l\u2019accueil et l\u2019entonnoir', () => {
+    for (const url of ['/', '/le-chiffre/']) {
+      const html = pageFor(url)!.html;
+      expect(html, url).toContain('Souvent observé : 25:1 ou plus');
+      expect(html, url).not.toMatch(/>\s*20:1\s*</);
+    }
+  });
+
   it('porte les deux etats de membrane et le rapport 3:1', () => {
     const html = pageFor('/')!.html;
     expect(html).toContain('Membrane dure, rigide');
