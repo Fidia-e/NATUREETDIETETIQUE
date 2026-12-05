@@ -205,7 +205,6 @@ describe('liens et ressources', () => {
 
   it('sert chaque photo en AVIF et en JPEG', () => {
     for (const name of [
-      'florie-portrait',
       'florie-montagne',
       'florie-accueil',
       'dossier-compte-rendu',
@@ -856,7 +855,7 @@ describe('le calendrier de rendez-vous', () => {
     expect(legal, 'Zoom n\u2019est pas nomme').toContain('Zoom Video Communications');
 
     for (const page of pages) {
-      expect(page.html, `${page.url} promet un appel`).not.toMatch(/minutes au t\u00e9l\u00e9phone/);
+      expect(page.html, `${page.url} promet un appel`).not.toMatch(/minutes au t\u00e9l\u00e9phone|\u00e9change t\u00e9l\u00e9phonique/);
     }
   });
 });
@@ -1173,6 +1172,29 @@ describe('contenus en attente', () => {
       expect(html, url).toContain('graines germées');
     }
     expect(pageFor('/mentions-legales/')!.html).not.toMatch(/À compléter : formations/);
+  });
+
+  // La photo de l'accueil, cheveux longs, partout ; l'ancien portrait n'existe plus [Fidia, 2026-12-05]
+  it('montre partout la photo de l\u2019accueil, jamais l\u2019ancien portrait', () => {
+    for (const page of pages) {
+      expect(page.html, page.url).not.toContain('florie-portrait');
+    }
+    const article = pages.find((p) => p.url.startsWith('/blog/') && p.url !== '/blog/')!;
+    expect(article.html).toMatch(/class="[^"]*author__photo[\s\S]{0,300}florie-accueil/);
+    expect(pageFor('/')!.html).toContain('/images/florie-accueil.jpg');
+  });
+
+  // Un seul numero sur tout le site, celui de Florie [Fidia, 2026-12-05]
+  it('n\u2019affiche qu\u2019un seul numero de telephone, le sien', () => {
+    const autres = new Set<string>();
+    for (const page of pages) {
+      const texte = page.html.replace(/&nbsp;|\u00a0|\u202f/g, ' ');
+      for (const [numero] of texte.matchAll(/(?:\+41|0041|\b0)\s?7\d(?:[\s.]?\d){7}/g)) {
+        const chiffres = numero.replace(/\D/g, '').replace(/^0041|^41|^0/, '');
+        if (chiffres !== '796340523') autres.add(`${page.url} : ${numero}`);
+      }
+    }
+    expect([...autres]).toEqual([]);
   });
 
   // Corrections du 3e jet [Florie, 2026-12-05]
