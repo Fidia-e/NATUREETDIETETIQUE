@@ -1175,6 +1175,16 @@ describe('contenus en attente', () => {
     expect(pageFor('/mentions-legales/')!.html).not.toMatch(/À compléter : formations/);
   });
 
+  // Corrections du 3e jet [Florie, 2026-12-05]
+  it('reprend les corrections du 3e jet de Florie', () => {
+    const texte = (url: string) => pageFor(url)!.html.replace(/&#39;|’/g, "'");
+    expect(texte('/blog/petit-dejeuner-rassasiant/')).toContain('Œuf, viande, poisson, fromage à pâte dure');
+    expect(texte('/blog/petit-dejeuner-rassasiant/')).toContain('huile BalanceOil ou de noix');
+    expect(texte('/blog/lire-une-etiquette/')).toContain("Et c'est pareil pour tous les additifs.");
+    expect(texte('/mon-histoire/')).toContain('avec descente alimentaire, jeûne et reprise alimentaire');
+    expect(texte('/mon-histoire/')).not.toMatch(/[23] stages/);
+  });
+
   it('ne parle plus de la France pour le test genetique', () => {
     const html = pageFor('/')!.html;
     expect(html).toContain('nécessite votre consentement écrit');

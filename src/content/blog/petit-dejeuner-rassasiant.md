@@ -18,9 +18,9 @@ Un petit-déjeuner construit uniquement autour de glucides (jus de fruits, même
 
 Un petit-déjeuner rassasiant tient sur trois appuis, et il en manque presque toujours un ou deux.
 
-1. **Une source de protéines.** Œuf, fromage blanc, skyr, jambon blanc, tofu, beurre de cacahuète sans sucre ajouté. C'est l'appui le plus souvent absent, et le plus déterminant sur la satiété.
+1. **Une source de protéines.** Œuf, viande, poisson, fromage à pâte dure, jambon, viande séchée, tofu, noix. C'est l'appui le plus souvent absent et le plus déterminant sur la satiété.
 2. **Des fibres.** Pain complet ou au levain, flocons d'avoine, un fruit entier plutôt qu'un jus. Les fibres ralentissent la vidange gastrique.
-3. **Un corps gras de qualité.** Quelques oléagineux, un filet d'huile de colza, un demi-avocat, du vrai beurre en quantité raisonnable.
+3. **Un corps gras de qualité.** Quelques oléagineux, huile BalanceOil ou de noix, un demi-avocat, du vrai beurre en quantité raisonnable.
 
 ## Et si je n'ai pas faim le matin ?
 
