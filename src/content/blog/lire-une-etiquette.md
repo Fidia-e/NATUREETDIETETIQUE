@@ -16,7 +16,7 @@ Le tableau nutritionnel donne des chiffres, la liste d'ingrédients donne la nat
 
 ## 2. Compter les noms du sucre
 
-Sirop de glucose, dextrose, maltodextrine, sirop de maïs, jus de raisin concentré, mélasse. Quand plusieurs formes de sucre se partagent la liste, chacune reste individuellement discrète, mais leur somme peut dépasser le premier ingrédient. C'est le classement qui est contourné, pas la quantité.
+Sirop de glucose, dextrose, maltodextrine, sirop de maïs, jus de raisin concentré, mélasse. Quand plusieurs formes de sucre se partagent la liste, chacune reste individuellement discrète, mais leur somme peut dépasser le premier ingrédient. Et c'est pareil pour tous les additifs. C'est le classement qui est contourné, pas la quantité.
 
 ## 3. Ramener les valeurs à la portion réelle
 
