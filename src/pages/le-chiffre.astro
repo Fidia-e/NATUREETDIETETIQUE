@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import VideoEmbed from '../components/VideoEmbed.astro';
 import RatioGauge from '../components/RatioGauge.astro';
 import LeadForm from '../components/LeadForm.astro';
+import ShareButton from '../components/ShareButton.astro';
 import MediaSlot from '../components/MediaSlot.astro';
 import { balanceVideoUrl, testsRealises } from '../config';
 
@@ -53,7 +54,8 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
     </div>
   </section>
 
-  <section class="section section--wash">
+  {/* #video : le lien partage ouvre la page juste ici [Fidia, 2026-12-08] */}
+  <section class="section section--wash video-section" id="video">
     <div class="container video-bloc">
       <div class="stack video-bloc__texte">
         <h2>Et si, au lieu de deviner, vous pouviez mesurer ?</h2>
@@ -67,13 +69,20 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
 
       {
         balanceVideoUrl ? (
-          <VideoEmbed
-            src={balanceVideoUrl}
-            title="L'équilibre cellulaire expliqué"
-            duration="2 min 21"
-            poster="video-equilibre"
-            label="Lire la vidéo"
-          />
+          <div>
+            <VideoEmbed
+              src={balanceVideoUrl}
+              title="L'équilibre cellulaire expliqué"
+              duration="2 min 21"
+              poster="video-equilibre"
+              label="Lire la vidéo"
+            />
+            <ShareButton
+              path="/le-chiffre/#video"
+              title="L'équilibre cellulaire en 2 minutes"
+              text="Une vidéo de 2 minutes sur l'équilibre cellulaire, à regarder sur le site de Florie d'Eternod."
+            />
+          </div>
         ) : (
           <MediaSlot
             label="Vidéo sur l'équilibre cellulaire"
@@ -234,6 +243,11 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
   .hook__punch strong {
     display: block;
     color: var(--color-green-deep);
+  }
+
+  /* Le menu du haut reste fixe : la vidéo ne doit pas passer dessous */
+  .video-section {
+    scroll-margin-top: 5rem;
   }
 
   .video-bloc {

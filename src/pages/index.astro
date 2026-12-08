@@ -5,6 +5,7 @@ import Photo from '../components/Photo.astro';
 import VideoEmbed from '../components/VideoEmbed.astro';
 import RatioGauge from '../components/RatioGauge.astro';
 import Leaf from '../components/Leaf.astro';
+import ShareButton from '../components/ShareButton.astro';
 import CellComparison from '../components/CellComparison.astro';
 import { site, balanceVideoUrl, practitioner } from '../config';
 
@@ -114,12 +115,20 @@ const steps = [
       <div class="balance__media">
         {
           balanceVideoUrl ? (
-            <VideoEmbed
-              src={balanceVideoUrl}
-              title="L'équilibre expliqué en deux minutes"
-              duration="2 min 21"
-              poster="video-equilibre"
-            />
+            <>
+              <VideoEmbed
+                src={balanceVideoUrl}
+                title="L'équilibre expliqué en deux minutes"
+                duration="2 min 21"
+                poster="video-equilibre"
+              />
+              {/* La video se partage depuis le site de Florie [Fidia, 2026-12-08] */}
+              <ShareButton
+                path="/le-chiffre/#video"
+                title="L'équilibre cellulaire en 2 minutes"
+                text="Une vidéo de 2 minutes sur l'équilibre cellulaire, à regarder sur le site de Florie d'Eternod."
+              />
+            </>
           ) : (
             <MediaSlot
               label="Vidéo de 2 minutes sur l'équilibre"

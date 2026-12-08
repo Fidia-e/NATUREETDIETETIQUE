@@ -1197,6 +1197,56 @@ describe('contenus en attente', () => {
     expect([...autres]).toEqual([]);
   });
 
+  /*
+   * La video de l'equilibre se partage depuis le site de Florie [Fidia,
+   * 2026-12-08] : le bouton envoie vers /le-chiffre/#video, qui existe, et
+   * reste un vrai lien sans JavaScript.
+   */
+  it('permet de partager la video, depuis l\u2019accueil et /le-chiffre/', () => {
+    for (const url of ['/', '/le-chiffre/']) {
+      const html = pageFor(url)!.html;
+      expect(html, url).toMatch(/data-share[^>]*data-path="\/le-chiffre\/#video"/);
+      expect(html, url).toMatch(/<a[^>]*href="\/le-chiffre\/#video"[^>]*data-share-button/);
+      expect(html, url).toContain('Partager la vidéo');
+    }
+    expect(pageFor('/le-chiffre/')!.html).toMatch(/<section[^>]*id="video"/);
+  });
+
+  /*
+   * Le chevron des listes, 7 px plus a gauche que celui du navigateur
+   * [Fidia, 2026-12-08] : dessine, a 11 px du cadre. Une regle de composant
+   * qui ecrirait « background: » au lieu de « background-color: » l'effacerait.
+   */
+  it('dessine le chevron des listes 7 px plus a gauche', () => {
+    const regle = css.match(/select:not\(\[multiple\]\):not\(\[size\]\)\{[^}]*\}/)?.[0] ?? '';
+    expect(regle).toContain('appearance:none');
+    expect(regle).toContain('right 11px center');
+    // L'element select, pas ::selection (la couleur du texte selectionne)
+    const effaceurs = [...css.matchAll(/(?:^|[\s,>+~}])select(?![\w-])[^{}]*\{[^}]*\bbackground:[^}]*\}/g)].map((m) => m[0]);
+    expect(effaceurs).toEqual([]);
+  });
+
+  /*
+   * Une vraie image de partage [Fidia, 2026-12-08, « il n'y a pas de photo og
+   * sur le site ??? »] : le logo seul, large et transparent, sortait mal sur
+   * les reseaux. Chaque page en annonce une, qui existe, en 1200 x 630 par
+   * defaut ; un article garde sa couverture s'il en a une.
+   */
+  it('annonce sur chaque page une image de partage qui existe', () => {
+    for (const page of pages) {
+      const image = page.html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+      expect(image, page.url).toMatch(/^https:\/\/natureetdietetique\.com\//);
+      const chemin = decodeURIComponent(new URL(image!).pathname);
+      expect(files.has(chemin), `${page.url} : ${chemin}`).toBe(true);
+      expect(page.html, page.url).toContain(`<meta name="twitter:image" content="${image}"`);
+      if (!page.url.startsWith('/blog/') || page.url === '/blog/') {
+        expect(chemin, page.url).toBe('/images/partage.jpg');
+        expect(page.html, page.url).toContain('<meta property="og:image:width" content="1200"');
+        expect(page.html, page.url).toMatch(/<meta property="og:image:alt" content="[^"]{20,}"/);
+      }
+    }
+  });
+
   // Corrections du 3e jet [Florie, 2026-12-05]
   it('reprend les corrections du 3e jet de Florie', () => {
     const texte = (url: string) => pageFor(url)!.html.replace(/&#39;|’/g, "'");
