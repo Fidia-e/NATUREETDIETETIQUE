@@ -12,7 +12,7 @@ import { siteGraph, toJsonLd } from '../lib/seo';
 /** L'image de partage par defaut, et ce qu'elle montre. */
 const DEFAULT_SHARE_IMAGE = '/images/partage.jpg';
 const DEFAULT_SHARE_ALT =
-  "Le logo Nature & diététique et Florie d'Eternod, souriante : nutrition et accompagnement à Matran et en visio";
+  "Le logo Nature & diététique et Florie d'Eternod en randonnée au-dessus d'un lac de montagne : nutrition et accompagnement à Matran et en visio";
 
 interface Props {
   title: string;
@@ -21,8 +21,9 @@ interface Props {
   type?: 'website' | 'article';
   /**
    * Image de partage, chemin ou adresse absolue. Par defaut, l'image faite
-   * pour (1200 x 630, le logo et Florie) : le logo seul, large et transparent,
-   * sortait mal recadre ou sur fond noir [Fidia, 2026-12-08].
+   * pour (1200 x 630, le logo et Florie en montagne, pas son portrait) : le
+   * logo seul, large et transparent, sortait mal recadre ou sur fond noir
+   * [Fidia, 2026-12-08].
    */
   image?: string;
   imageAlt?: string;

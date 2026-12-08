@@ -133,9 +133,15 @@ const sujets = [
     padding: 0.7rem 0.85rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
-    background: var(--color-bg);
+    /* background-color seul : le chevron dessine (global.css) reste */
+    background-color: var(--color-bg);
     font-family: inherit;
     font-size: var(--text-base);
+  }
+
+  /* La place du chevron, pour que le texte ne passe pas dessous */
+  .field select {
+    padding-right: 2rem;
   }
 
   .field textarea {

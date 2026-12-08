@@ -1198,6 +1198,20 @@ describe('contenus en attente', () => {
   });
 
   /*
+   * Le chevron des listes, 7 px plus a gauche que celui du navigateur
+   * [Fidia, 2026-12-08] : dessine, a 11 px du cadre. Une regle de composant
+   * qui ecrirait « background: » au lieu de « background-color: » l'effacerait.
+   */
+  it('dessine le chevron des listes 7 px plus a gauche', () => {
+    const regle = css.match(/select:not\(\[multiple\]\):not\(\[size\]\)\{[^}]*\}/)?.[0] ?? '';
+    expect(regle).toContain('appearance:none');
+    expect(regle).toContain('right 11px center');
+    // L'element select, pas ::selection (la couleur du texte selectionne)
+    const effaceurs = [...css.matchAll(/(?:^|[\s,>+~}])select(?![\w-])[^{}]*\{[^}]*\bbackground:[^}]*\}/g)].map((m) => m[0]);
+    expect(effaceurs).toEqual([]);
+  });
+
+  /*
    * Une vraie image de partage [Fidia, 2026-12-08, « il n'y a pas de photo og
    * sur le site ??? »] : le logo seul, large et transparent, sortait mal sur
    * les reseaux. Chaque page en annonce une, qui existe, en 1200 x 630 par

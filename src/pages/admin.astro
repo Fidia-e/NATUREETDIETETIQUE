@@ -339,7 +339,8 @@ import { practitioner, site } from '../config';
     padding: 0.7rem;
     border: 1px solid var(--color-taupe);
     border-radius: var(--radius-sm);
-    background: var(--color-surface);
+    /* background-color seul : le chevron dessine (global.css) reste */
+    background-color: var(--color-surface);
     color: var(--color-text);
     font: inherit;
     font-weight: 400;
@@ -347,6 +348,11 @@ import { practitioner, site } from '../config';
 
   .admin textarea {
     resize: vertical;
+  }
+
+  /* La place du chevron, pour que le texte ne passe pas dessous */
+  .admin select {
+    padding-right: 2rem;
   }
 
   .admin-link {
