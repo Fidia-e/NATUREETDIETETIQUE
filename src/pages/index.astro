@@ -6,6 +6,7 @@ import VideoEmbed from '../components/VideoEmbed.astro';
 import RatioGauge from '../components/RatioGauge.astro';
 import Leaf from '../components/Leaf.astro';
 import ShareButton from '../components/ShareButton.astro';
+import Testimonials from '../components/Testimonials.astro';
 import CellComparison from '../components/CellComparison.astro';
 import { site, balanceVideoUrl, practitioner } from '../config';
 
@@ -349,6 +350,9 @@ const steps = [
       <span>bien vivre, chaque jour</span>
     </figcaption>
   </figure>
+
+  {/* Le temoignage, juste avant de passer a l'action [Fidia, 2026-12-08] */}
+  <Testimonials />
 
   <section class="section section--tight final-cta">
     <div class="container final-cta__inner">
