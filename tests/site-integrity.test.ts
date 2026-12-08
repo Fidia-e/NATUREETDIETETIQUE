@@ -1198,6 +1198,21 @@ describe('contenus en attente', () => {
   });
 
   /*
+   * La video de l'equilibre se partage depuis le site de Florie [Fidia,
+   * 2026-12-08] : le bouton envoie vers /le-chiffre/#video, qui existe, et
+   * reste un vrai lien sans JavaScript.
+   */
+  it('permet de partager la video, depuis l\u2019accueil et /le-chiffre/', () => {
+    for (const url of ['/', '/le-chiffre/']) {
+      const html = pageFor(url)!.html;
+      expect(html, url).toMatch(/data-share[^>]*data-path="\/le-chiffre\/#video"/);
+      expect(html, url).toMatch(/<a[^>]*href="\/le-chiffre\/#video"[^>]*data-share-button/);
+      expect(html, url).toContain('Partager la vidéo');
+    }
+    expect(pageFor('/le-chiffre/')!.html).toMatch(/<section[^>]*id="video"/);
+  });
+
+  /*
    * Le chevron des listes, 7 px plus a gauche que celui du navigateur
    * [Fidia, 2026-12-08] : dessine, a 11 px du cadre. Une regle de composant
    * qui ecrirait « background: » au lieu de « background-color: » l'effacerait.
