@@ -98,7 +98,7 @@ export const links = {
 export const ecoIndex = {
   grade: 'A',
   /** Score de la page la moins bien notee, sur 100. */
-  worstScore: 81.7,
+  worstScore: 81.3,
   measuredOn: '2026-12-08',
 } as const;
 

@@ -4,21 +4,9 @@ import VideoEmbed from '../components/VideoEmbed.astro';
 import RatioGauge from '../components/RatioGauge.astro';
 import LeadForm from '../components/LeadForm.astro';
 import ShareButton from '../components/ShareButton.astro';
+import Testimonials from '../components/Testimonials.astro';
 import MediaSlot from '../components/MediaSlot.astro';
 import { balanceVideoUrl, testsRealises } from '../config';
-
-/**
- * Temoignages de clientes de Florie.
- * Vides tant qu'elle n'en a pas fourni : la section ne s'affiche pas. Ne
- * jamais y reprendre ceux d'un autre praticien, ils seraient attribues a sa
- * pratique. Chaque entree accepte un avant et un apres facultatifs.
- */
-const temoignages: {
-  texte: string;
-  auteur: string;
-  avant?: string;
-  apres?: string;
-}[] = [];
 
 // Comme Zinzino l'ecrit, « 1 972 077 », avec des espaces insecables : le
 // format suisse de Node donnait des apostrophes, « 1'972'077 » [2026-12-03].
@@ -133,40 +121,7 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
     </div>
   </section>
 
-  {
-    temoignages.length > 0 && (
-      <section class="section section--wash">
-        <div class="container">
-          <p class="eyebrow">Ils ont fait le test</p>
-          <h2>Des chiffres, pas des promesses.</h2>
-
-          <div class="grid grid--2 temoignages">
-            {temoignages.map((t) => (
-              <figure class="temoignage">
-                <blockquote>{t.texte}</blockquote>
-                <figcaption>
-                  {t.auteur}
-                  {t.avant && t.apres && (
-                    <span class="temoignage__ratio">
-                      {t.avant} <span aria-hidden="true">→</span> {t.apres}
-                    </span>
-                  )}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-
-          <p class="temoignages__mention">
-            Témoignages individuels, recueillis auprès de personnes ayant
-            utilisé ces compléments. Ils rapportent des ressentis personnels et
-            ne constituent ni une promesse de résultat, ni un avis médical. Les
-            compléments alimentaires ne se substituent pas à une alimentation
-            variée ni à un suivi médical.
-          </p>
-        </div>
-      </section>
-    )
-  }
+  <Testimonials />
 
   <section class="section">
     <div class="container prose stack methode">
@@ -313,55 +268,6 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
     line-height: 1.1;
     letter-spacing: -0.02em;
     color: var(--color-green-deep);
-  }
-
-  .temoignages {
-    margin-top: var(--space-lg);
-  }
-
-  .temoignage {
-    margin: 0;
-    padding: var(--space-md);
-    background: var(--color-surface);
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .temoignage blockquote {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .temoignage figcaption {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-xs);
-    margin-top: var(--space-sm);
-    font-family: var(--font-ui);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--color-green-deep);
-  }
-
-  .temoignage__ratio {
-    font-family: var(--font-display);
-    font-size: var(--text-base);
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--color-gold);
-  }
-
-  .temoignages__mention {
-    margin-top: var(--space-lg);
-    max-width: var(--width-prose);
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
   }
 
   .formulaire {

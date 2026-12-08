@@ -1123,10 +1123,14 @@ describe('la page entonnoir', () => {
     expect(html).toMatch(/compteur__nombre[^>]*>\d{1,3}(\u00a0\d{3})+</);
   });
 
-  it('n\u2019affiche aucun temoignage tant qu\u2019il n\u2019y en a pas', () => {
-    // Ceux d'un autre praticien seraient attribues a la pratique de Florie.
-    const html = pageFor('/le-chiffre/')!.html;
-    expect(html).not.toContain('Ils ont fait le test');
+  // Le premier temoignage, sur l'accueil et l'entonnoir [Fidia, 2026-12-08]
+  it('montre les temoignages sur l\u2019accueil et sur /le-chiffre/', () => {
+    for (const url of ['/', '/le-chiffre/']) {
+      const html = pageFor(url)!.html.replace(/&#39;|’/g, "'");
+      expect(html, url).toContain('Fidia Elani');
+      expect(html, url).toContain("plat préféré");
+      expect(html, url).toContain('Témoignages individuels');
+    }
   });
 });
 

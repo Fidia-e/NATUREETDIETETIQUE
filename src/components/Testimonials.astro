@@ -1,0 +1,113 @@
+---
+/**
+ * Les temoignages de clientes de Florie, sur l'accueil et sur /le-chiffre/
+ * [Fidia, 2026-12-08, « il le faut aussi sur sa page d'accueil »]. Les
+ * textes vivent dans src/data/temoignages.ts ; sans aucun, la section ne
+ * s'affiche pas.
+ */
+import { temoignages } from '../data/temoignages';
+---
+
+  {
+  temoignages.length > 0 && (
+    <section class="section section--wash testimonials">
+      <div class="container">
+        <p class="eyebrow">Témoignages</p>
+        <h2>Ce qu'en disent les personnes accompagnées</h2>
+
+        {/* Deux colonnes des qu'il y en a plusieurs ; un seul se lit en pleine largeur */}
+        <div class:list={['temoignages', temoignages.length > 1 && 'grid grid--2']}>
+          {temoignages.map((t) => (
+            <figure class="temoignage">
+              <blockquote>
+                {t.texte.map((paragraphe) => (
+                  <p>{paragraphe}</p>
+                ))}
+              </blockquote>
+              <figcaption>
+                {t.auteur}
+                {t.avant && t.apres && (
+                  <span class="temoignage__ratio">
+                    {t.avant} <span aria-hidden="true">→</span> {t.apres}
+                  </span>
+                )}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+
+        <p class="temoignages__mention">
+          Témoignages individuels, recueillis auprès de personnes ayant
+          utilisé ces compléments. Ils rapportent des ressentis personnels et
+          ne constituent ni une promesse de résultat, ni un avis médical. Les
+          compléments alimentaires ne se substituent pas à une alimentation
+          variée ni à un suivi médical.
+        </p>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .temoignages {
+    margin-top: var(--space-lg);
+  }
+
+  .temoignage {
+    margin: 0;
+    padding: var(--space-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .temoignage blockquote {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .temoignage blockquote p + p {
+    margin-top: var(--space-xs);
+  }
+
+  /* Un temoignage seul : une colonne de lecture, pas toute la largeur */
+  .temoignages:not(.grid) .temoignage {
+    max-width: 46rem;
+  }
+
+  .temoignages:not(.grid) .temoignage blockquote {
+    font-size: var(--text-base);
+  }
+
+  .temoignage figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    margin-top: var(--space-sm);
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-green-deep);
+  }
+
+  .temoignage__ratio {
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-gold);
+  }
+
+  .temoignages__mention {
+    margin-top: var(--space-lg);
+    max-width: var(--width-prose);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+</style>
