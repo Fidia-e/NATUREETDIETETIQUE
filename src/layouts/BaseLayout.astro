@@ -9,12 +9,21 @@ import ScrollBar from '../components/ScrollBar.astro';
 import { site } from '../config';
 import { siteGraph, toJsonLd } from '../lib/seo';
 
+/** L'image de partage par defaut, et ce qu'elle montre. */
+const DEFAULT_SHARE_IMAGE = '/images/partage.jpg';
+const DEFAULT_SHARE_ALT =
+  "Le logo Nature & diététique et Florie d'Eternod, souriante : nutrition et accompagnement à Matran et en visio";
+
 interface Props {
   title: string;
   description?: string;
   /** « article » pour un billet du blog, « website » pour le reste. */
   type?: 'website' | 'article';
-  /** Image de partage, chemin ou adresse absolue. Par defaut, le logo. */
+  /**
+   * Image de partage, chemin ou adresse absolue. Par defaut, l'image faite
+   * pour (1200 x 630, le logo et Florie) : le logo seul, large et transparent,
+   * sortait mal recadre ou sur fond noir [Fidia, 2026-12-08].
+   */
   image?: string;
   imageAlt?: string;
   /** Donnees structurees propres a la page, en plus de celles du site. */
@@ -25,8 +34,8 @@ const {
   title,
   description = site.description,
   type = 'website',
-  image = '/images/logo-nature-et-dietetique.png',
-  imageAlt,
+  image = DEFAULT_SHARE_IMAGE,
+  imageAlt = image === DEFAULT_SHARE_IMAGE ? DEFAULT_SHARE_ALT : undefined,
   jsonLd = [],
 } = Astro.props;
 
@@ -36,6 +45,7 @@ const {
  * plutot que de voir couper les mots qui comptent.
  */
 const suffix = ` | ${site.name}`;
+const shareImageUrl = new URL(image, Astro.site);
 const fullTitle =
   title === site.name || (title + suffix).length > 65 ? title : title + suffix;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -59,10 +69,19 @@ const structured = [siteGraph(Astro.site!), ...jsonLd];
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={new URL(image, Astro.site)} />
+    <meta property="og:image" content={shareImageUrl} />
+    {
+      image === DEFAULT_SHARE_IMAGE && (
+        <>
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+        </>
+      )
+    }
     {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
     <meta property="og:locale" content="fr_CH" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={shareImageUrl} />
     <slot name="head" />
 
     <link rel="sitemap" href="/sitemap-index.xml" />

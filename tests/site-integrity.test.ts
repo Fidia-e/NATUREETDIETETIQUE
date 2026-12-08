@@ -1197,6 +1197,27 @@ describe('contenus en attente', () => {
     expect([...autres]).toEqual([]);
   });
 
+  /*
+   * Une vraie image de partage [Fidia, 2026-12-08, « il n'y a pas de photo og
+   * sur le site ??? »] : le logo seul, large et transparent, sortait mal sur
+   * les reseaux. Chaque page en annonce une, qui existe, en 1200 x 630 par
+   * defaut ; un article garde sa couverture s'il en a une.
+   */
+  it('annonce sur chaque page une image de partage qui existe', () => {
+    for (const page of pages) {
+      const image = page.html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+      expect(image, page.url).toMatch(/^https:\/\/natureetdietetique\.com\//);
+      const chemin = decodeURIComponent(new URL(image!).pathname);
+      expect(files.has(chemin), `${page.url} : ${chemin}`).toBe(true);
+      expect(page.html, page.url).toContain(`<meta name="twitter:image" content="${image}"`);
+      if (!page.url.startsWith('/blog/') || page.url === '/blog/') {
+        expect(chemin, page.url).toBe('/images/partage.jpg');
+        expect(page.html, page.url).toContain('<meta property="og:image:width" content="1200"');
+        expect(page.html, page.url).toMatch(/<meta property="og:image:alt" content="[^"]{20,}"/);
+      }
+    }
+  });
+
   // Corrections du 3e jet [Florie, 2026-12-05]
   it('reprend les corrections du 3e jet de Florie', () => {
     const texte = (url: string) => pageFor(url)!.html.replace(/&#39;|’/g, "'");
