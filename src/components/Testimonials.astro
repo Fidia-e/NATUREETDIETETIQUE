@@ -4,39 +4,48 @@
  * [Fidia, 2026-12-08, « il le faut aussi sur sa page d'accueil »]. Les
  * textes vivent dans src/data/temoignages.ts ; sans aucun, la section ne
  * s'affiche pas.
+ *
+ * Pense pour plusieurs temoignages [Fidia, 2026-12-08, « 5 etoiles, Fidia
+ * Elani et ensuite une citation », « classe, pro, premium »] : chaque carte
+ * montre la note, le nom et une phrase choisie dans son texte. Le texte
+ * entier se deplie sur demande, sans JavaScript : les cartes restent courtes
+ * et de meme hauteur, cote a cote, des qu'il y en a deux ou trois.
  */
 import { temoignages } from '../data/temoignages';
+
+const plusieurs = temoignages.length > 1;
 ---
 
-  {
+{
   temoignages.length > 0 && (
     <section class="section section--wash testimonials">
       <div class="container">
-        <p class="eyebrow">Témoignages</p>
-        <h2>Ce qu'en disent les personnes accompagnées</h2>
+        <p class="eyebrow testimonials__eyebrow">Témoignages</p>
+        <h2 class="testimonials__title">Ce qu'en disent les personnes accompagnées</h2>
 
-        {/* Deux colonnes des qu'il y en a plusieurs ; un seul se lit en pleine largeur */}
-        <div class:list={['temoignages', temoignages.length > 1 && 'grid grid--2']}>
+        {/*
+          Sept elements par carte, pas plus : chaque temoignage ajoute du
+          poids a l'accueil, et sa note EcoIndex A tient a peu (au-dessus de
+          80). D'ou une seule balise pour les etoiles et une seule pour le
+          texte entier, ses paragraphes gardes par white-space.
+        */}
+        <div class:list={['testimonials__list', plusieurs && 'testimonials__list--many']}>
           {temoignages.map((t) => (
             <figure class="temoignage">
-              <blockquote>
-                {t.texte.map((paragraphe) => (
-                  <p>{paragraphe}</p>
-                ))}
-              </blockquote>
-              <figcaption>
-                {t.auteur}
-                {t.avant && t.apres && (
-                  <span class="temoignage__ratio">
-                    {t.avant} <span aria-hidden="true">→</span> {t.apres}
-                  </span>
-                )}
-              </figcaption>
+              <p class="temoignage__note" role="img" aria-label={`Note : ${t.note} sur 5`}>
+                {'★'.repeat(t.note)}
+              </p>
+              <figcaption class="temoignage__auteur">{t.auteur}</figcaption>
+              <blockquote class="temoignage__citation">{t.citation}</blockquote>
+              <details class="temoignage__suite">
+                <summary>Lire tout son témoignage</summary>
+                <p class="temoignage__texte">{t.texte.join('\n\n')}</p>
+              </details>
             </figure>
           ))}
         </div>
 
-        <p class="temoignages__mention">
+        <p class="testimonials__mention">
           Témoignages individuels, recueillis auprès de personnes ayant
           utilisé ces compléments. Ils rapportent des ressentis personnels et
           ne constituent ni une promesse de résultat, ni un avis médical. Les
@@ -49,65 +58,144 @@ import { temoignages } from '../data/temoignages';
 }
 
 <style>
-  .temoignages {
-    margin-top: var(--space-lg);
+  .testimonials__eyebrow,
+  .testimonials__title {
+    text-align: center;
   }
 
+  .testimonials__eyebrow {
+    justify-content: center;
+  }
+
+  .testimonials__list {
+    display: grid;
+    gap: var(--space-lg);
+    margin: var(--space-xl) auto 0;
+    padding: 0;
+    list-style: none;
+    /* Une carte seule reste une colonne de lecture, centree */
+    max-width: 44rem;
+  }
+
+  /* Deux ou trois cartes cote a cote, autant que la largeur le permet */
+  .testimonials__list--many {
+    max-width: none;
+    grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+    /* Toutes les cartes de la meme taille [Fidia, 2026-12-08] : meme
+       largeur par la grille, meme hauteur en s'etirant sur la ligne */
+    align-items: stretch;
+  }
+
+  /* Les etoiles et le nom sur une meme ligne, puis la citation et la suite */
   .temoignage {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    /* La citation prend la place libre : « Lire tout » s'aligne en bas de
+       chaque carte, quelle que soit la longueur de la citation */
+    grid-template-rows: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-sm) var(--space-sm);
     margin: 0;
-    padding: var(--space-md);
+    padding: var(--space-lg) var(--space-lg) var(--space-md);
     background: var(--color-surface);
     border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
   }
 
-  .temoignage blockquote {
+  /* Le guillemet, en filigrane dans le coin : une marque, pas un trait */
+  .temoignage::after {
+    content: '“';
+    position: absolute;
+    top: 0.25rem;
+    right: 1.25rem;
+    font-family: var(--font-display);
+    font-size: 6rem;
+    line-height: 1;
+    color: var(--color-gold);
+    opacity: 0.18;
+    pointer-events: none;
+  }
+
+  .temoignage__note {
     margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    font-size: 1.05rem;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    color: var(--color-gold);
   }
 
-  .temoignage blockquote p + p {
-    margin-top: var(--space-xs);
-  }
-
-  /* Un temoignage seul : une colonne de lecture, pas toute la largeur */
-  .temoignages:not(.grid) .temoignage {
-    max-width: 46rem;
-  }
-
-  .temoignages:not(.grid) .temoignage blockquote {
-    font-size: var(--text-base);
-  }
-
-  .temoignage figcaption {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-xs);
-    margin-top: var(--space-sm);
+  .temoignage__auteur {
     font-family: var(--font-ui);
     font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--color-green-deep);
   }
 
-  .temoignage__ratio {
-    font-family: var(--font-display);
-    font-size: var(--text-base);
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--color-gold);
+  .temoignage__citation,
+  .temoignage__suite {
+    grid-column: 1 / -1;
   }
 
-  .temoignages__mention {
-    margin-top: var(--space-lg);
+  .temoignage__citation {
+    align-self: start;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--color-text);
+  }
+
+  .temoignage__suite summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-green-deep);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .temoignage__suite summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Un chevron qui se retourne quand le texte est deplie */
+  .temoignage__suite summary::after {
+    content: '';
+    width: 10px;
+    height: 6px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23156839' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      no-repeat center / 10px 6px;
+    transition: transform var(--transition);
+  }
+
+  .temoignage__suite[open] summary::after {
+    transform: rotate(180deg);
+  }
+
+  /* Les paragraphes du temoignage, separes par une ligne vide */
+  .temoignage__texte {
+    padding-top: var(--space-xs);
+    white-space: pre-line;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .testimonials__mention {
     max-width: var(--width-prose);
+    margin: var(--space-xl) auto 0;
     font-size: var(--text-xs);
+    text-align: center;
     color: var(--color-text-muted);
   }
 </style>

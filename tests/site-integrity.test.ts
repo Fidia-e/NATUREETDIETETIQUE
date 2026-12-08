@@ -1130,6 +1130,30 @@ describe('la page entonnoir', () => {
       expect(html, url).toContain('Fidia Elani');
       expect(html, url).toContain("plat préféré");
       expect(html, url).toContain('Témoignages individuels');
+      // La carte : 5 etoiles, le nom, la citation, et le texte entier a deplier
+      expect(html, url).toContain('Note : 5 sur 5');
+      expect(html, url).toMatch(/temoignage__citation[\s\S]{0,200}Son accompagnement est personnalisé, sans frustration/);
+      expect(html, url).toMatch(/<details[^>]*temoignage__suite[\s\S]*Lire tout son témoignage/);
+    }
+  });
+
+  // Toutes les cartes de la meme taille [Fidia, 2026-12-08]
+  it('donne la meme taille a toutes les cartes de temoignage', () => {
+    const liste = css.match(/\.testimonials__list--many\[[^\]]+\]\{[^}]*\}|\.testimonials__list--many\{[^}]*\}/)?.[0] ?? '';
+    expect(liste).toContain('align-items:stretch');
+    expect(liste).toMatch(/grid-template-columns:repeat\(auto-fit,minmax\([^)]*\),1fr\)\)/);
+    const carte = css.match(/\.temoignage\[[^\]]+\]\{[^}]*grid-template-rows[^}]*\}|\.temoignage\{[^}]*grid-template-rows[^}]*\}/)?.[0] ?? '';
+    expect(carte).toContain('grid-template-rows:auto 1fr auto');
+  });
+
+  // La citation est toujours prise mot pour mot dans le temoignage
+  it('ne met en avant que des phrases du temoignage lui-meme', async () => {
+    const { temoignages } = await import('../src/data/temoignages');
+    for (const t of temoignages) {
+      const phrase = t.citation.replace(/[«»\u00a0]/g, ' ').trim().replace(/[.!?…]$/, '');
+      expect(t.texte.join(' '), t.auteur).toContain(phrase);
+      expect(t.note).toBeGreaterThanOrEqual(1);
+      expect(t.note).toBeLessThanOrEqual(5);
     }
   });
 });
