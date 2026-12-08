@@ -81,7 +81,9 @@ const plusieurs = temoignages.length > 1;
   .testimonials__list--many {
     max-width: none;
     grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
-    align-items: start;
+    /* Toutes les cartes de la meme taille [Fidia, 2026-12-08] : meme
+       largeur par la grille, meme hauteur en s'etirant sur la ligne */
+    align-items: stretch;
   }
 
   /* Les etoiles et le nom sur une meme ligne, puis la citation et la suite */
@@ -89,6 +91,9 @@ const plusieurs = temoignages.length > 1;
     position: relative;
     display: grid;
     grid-template-columns: auto 1fr;
+    /* La citation prend la place libre : « Lire tout » s'aligne en bas de
+       chaque carte, quelle que soit la longueur de la citation */
+    grid-template-rows: auto 1fr auto;
     align-items: center;
     gap: var(--space-sm) var(--space-sm);
     margin: 0;
@@ -136,6 +141,7 @@ const plusieurs = temoignages.length > 1;
   }
 
   .temoignage__citation {
+    align-self: start;
     margin: 0;
     font-family: var(--font-display);
     font-size: var(--text-xl);

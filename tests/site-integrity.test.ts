@@ -1137,6 +1137,15 @@ describe('la page entonnoir', () => {
     }
   });
 
+  // Toutes les cartes de la meme taille [Fidia, 2026-12-08]
+  it('donne la meme taille a toutes les cartes de temoignage', () => {
+    const liste = css.match(/\.testimonials__list--many\[[^\]]+\]\{[^}]*\}|\.testimonials__list--many\{[^}]*\}/)?.[0] ?? '';
+    expect(liste).toContain('align-items:stretch');
+    expect(liste).toMatch(/grid-template-columns:repeat\(auto-fit,minmax\([^)]*\),1fr\)\)/);
+    const carte = css.match(/\.temoignage\[[^\]]+\]\{[^}]*grid-template-rows[^}]*\}|\.temoignage\{[^}]*grid-template-rows[^}]*\}/)?.[0] ?? '';
+    expect(carte).toContain('grid-template-rows:auto 1fr auto');
+  });
+
   // La citation est toujours prise mot pour mot dans le temoignage
   it('ne met en avant que des phrases du temoignage lui-meme', async () => {
     const { temoignages } = await import('../src/data/temoignages');
