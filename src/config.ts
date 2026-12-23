@@ -45,12 +45,13 @@ export const calendlyUrl: string | null =
   'https://calendly.com/fdeternod-deternodf/15minutes-offertes';
 
 /**
- * Video de presentation (2 min 21) sur l'equilibre, servie par Zinzino.
- * C'est leur lecteur integrable : la video reste a jour de leur cote et
- * n'est pas recopiee ici.
+ * Video de presentation (2 min 21) sur l'equilibre : la version que Fidia a
+ * fait traduire en francais, voix et textes a l'ecran, servie par le site.
+ *
+ * Elle passait avant par le lecteur de Zinzino. Zinzino a retire la video, et
+ * l'accueil affichait « The asset requested does not exist » [2026-12-23].
  */
-export const balanceVideoUrl: string | null =
-  'https://www.zinzinoplay.com/embedded/assets/297?language=fr';
+export const balanceVideoFile = '/videos/equilibre-zinzino.mp4';
 
 /**
  * Destination des bilans remplis dans le quiz : le serveur du site, qui les

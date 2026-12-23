@@ -54,14 +54,12 @@ Tout se trouve dans [`src/config.ts`](src/config.ts).
 | Clé | Ce qu'elle attend | Effet tant qu'elle vaut `null` |
 | --- | --- | --- |
 | `calendlyUrl` | URL Calendly du rendez-vous de 15 min | La page rendez-vous affiche le téléphone et le formulaire |
-| `balanceVideoUrl` | URL d'intégration de la vidéo de 2 min | Un emplacement visuel tient la place |
-
-La vidéo passe par [`VideoEmbed.astro`](src/components/VideoEmbed.astro), qui
-n'insère l'`iframe` qu'au clic du visiteur. Rien du lecteur tiers n'est
-téléchargé avant, ce qui allège la page et évite tout dépôt de cookie non
-sollicité. Tout autre lecteur intégrable se branche de la même façon.
 | `leadEndpoint` | URL acceptant un POST JSON pour les bilans | Le bilan part par la messagerie du visiteur |
 | `contactEndpoint` | URL acceptant un POST pour les formulaires | Le message part par la messagerie du visiteur |
+
+La vidéo de l'équilibre (`balanceVideoFile`) est un fichier du site, dans
+`public/videos/`. [`VideoEmbed.astro`](src/components/VideoEmbed.astro) ne la
+télécharge qu'au clic du visiteur.
 
 Sont aussi à ajuster : `contact`, `nav`, `links`, et le domaine dans
 [`astro.config.mjs`](astro.config.mjs) (`site`), qui sert au sitemap et aux
@@ -69,9 +67,6 @@ URL canoniques.
 
 ## Contenus à fournir
 
-- **Photo manquante** : un seul emplacement reste en attente, le dossier remis
-  après l'état des lieux, sur la page accompagnement. Cherchez `MediaSlot`
-  dans `src/pages/` et remplacez-le par `<Photo>`.
 - **Mentions légales** : une seule page couvre aussi la confidentialité. Les
   passages surlignés en jaune (classe `a-completer`) attendent les informations
   de la structure : le numéro IDE, le titre exact utilisé, un éventuel agrément
