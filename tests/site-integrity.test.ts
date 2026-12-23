@@ -328,16 +328,19 @@ describe('video integree', () => {
   });
 
   /*
-   * Un vrai apercu plutot qu'un aplat vert [Fidia, 2026-11-24] : l'image que
-   * le lecteur montre lui-meme avant la lecture. La mention du tiers vit
-   * sous le cadre, posee sur l'image elle recouvrait le sujet.
+   * Un vrai apercu plutot qu'un aplat vert [Fidia, 2026-11-24].
+   *
+   * La video est servie par le site : Zinzino a retire la sienne sans
+   * prevenir, et l'accueil affichait une erreur [Fidia, 2026-12-23].
    */
-  it('montre l\u2019apercu de la video, et la mention du tiers sous le cadre', () => {
+  it('sert lui-meme la video de l\u2019equilibre, avec son apercu', () => {
     for (const url of ['/', '/le-chiffre/']) {
       const html = pageFor(url)!.html;
       expect(html, url).toMatch(/<img[^>]+src="\/images\/video-equilibre\.jpg"[^>]+alt="[^"]+"/);
-      expect(html, url).toMatch(/<figcaption[^>]*class="video__notice[^"]*"[^>]*>\s*Le lecteur est fourni par un tiers/);
+      expect(html, url).toContain('data-file="/videos/equilibre-zinzino.mp4"');
+      expect(html, url).not.toMatch(/<video\b/);
     }
+    expect(files.has('/videos/equilibre-zinzino.mp4')).toBe(true);
     expect(files.has('/images/video-equilibre.avif')).toBe(true);
   });
 
@@ -358,9 +361,12 @@ describe('video integree', () => {
     expect(files.has('/images/video-eau.avif')).toBe(true);
   });
 
-  it('previent que le lecteur vient d\u2019un tiers', () => {
-    expect(pageFor('/')!.html).toContain('fourni par un tiers');
-    expect(pageFor('/mentions-legales/')!.html).toContain('vidéo de présentation');
+  it('ne depend d\u2019aucun lecteur video exterieur', () => {
+    for (const page of pages) {
+      expect(page.html, page.url).not.toMatch(/data-src="https?:/);
+      expect(page.html, page.url).not.toContain('zinzinoplay');
+      expect(page.html, page.url).not.toContain('fourni par un tiers');
+    }
   });
 });
 
