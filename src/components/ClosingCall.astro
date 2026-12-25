@@ -1,0 +1,77 @@
+---
+/**
+ * L'appel qui ferme une page, le meme partout : l'aplat dore du « & » du
+ * logo. C'est le seul endroit du site ou la couleur prend toute la largeur,
+ * et il se detache du pied de page vert juste en dessous.
+ */
+interface Props {
+  title: string;
+  text: string;
+  label: string;
+  href: string;
+  /** Un second chemin, en retrait. */
+  second?: { label: string; href: string };
+}
+
+const { title, text, label, href, second } = Astro.props;
+---
+
+<section class="section section--tight closing">
+  <div class="container closing__inner">
+    <div>
+      <h2>{title}</h2>
+      <p class="closing__text">{text}</p>
+    </div>
+    <div class="closing__actions">
+      <a class="button button--primary" href={href}>{label}</a>
+      {second && <a class="button button--ghost" href={second.href}>{second.label}</a>}
+    </div>
+  </div>
+</section>
+
+<style>
+  .closing {
+    background: var(--color-gold);
+    color: var(--color-gold-ink);
+  }
+
+  .closing h2 {
+    color: var(--color-gold-ink);
+  }
+
+  .closing__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md) var(--space-lg);
+  }
+
+  .closing__inner > :first-child {
+    flex: 1 1 24rem;
+  }
+
+  .closing__text {
+    max-width: 52ch;
+    margin-top: var(--space-xs);
+    font-size: var(--text-lg);
+    line-height: 1.6;
+  }
+
+  .closing__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  /* Le vert sur l'or restait sous 4,5:1 : le second bouton prend l'encre */
+  .closing .button--ghost {
+    color: var(--color-gold-ink);
+    border-color: var(--color-gold-ink);
+  }
+
+  /* L'anneau de focus dore disparaitrait sur ce fond */
+  .closing a:focus-visible {
+    outline-color: var(--color-gold-ink);
+  }
+</style>

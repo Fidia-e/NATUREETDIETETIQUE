@@ -125,6 +125,72 @@ et documents (PDF, photos). Les deux partagent le même coffre
 - un bilan s'efface tout seul au bout d'un an. Un dossier client, jamais :
   Florie le supprime quand le suivi est terminé.
 
+### Les dossiers Dropbox de Florie
+
+Dans « Mes clients », « Importer des clients », le bouton « Choisir le dossier »
+range d'un coup un dossier par personne, avec ses documents (15 Mo au plus
+chacun). Avant le vrai import :
+
+- dans cPanel, « Sélectionner une version de PHP », onglet Options :
+  `upload_max_filesize` et `post_max_size` à 20M au moins ;
+- demander par écrit à o2switch si l'offre convient à des données de santé.
+  Leur accord de sous-traitance (septembre 2026) laisse ce choix à la
+  responsabilité du client ;
+- sauvegarder `api/bilans-cle.php` à part : sans cette clé, tous les dossiers
+  sont illisibles.
+
+### La liste à relancer, les invitations et le dossier écrit
+
+Depuis la proposition du 5 décembre 2026, l'espace a deux onglets de plus,
+« À relancer » et « Mes messages ». Les fiches portent le début du suivi, le
+dernier contact, l'abonnement et les BalanceTests, et s'importent d'Outlook,
+de l'agenda, de Dropbox ou du tableau à compléter (bouton « Importer des
+clients »). Le dossier écrit se compose depuis chaque fiche. Tout reste dans
+le même coffre, chiffré : rien à configurer de plus.
+
+**Une vérification avant le premier envoi groupé.** Les invitations partent
+par le serveur d'o2switch (`public/api/invitations.php`), avec l'adresse de
+Florie en expéditeur. Pour qu'elles n'arrivent pas en indésirables, le domaine
+`deternodf.ch` doit autoriser ce serveur à envoyer pour lui :
+
+Relevé le 18 décembre 2026 : `deternodf.ch` est géré chez Infomaniak
+(ns11/ns12.infomaniak.ch), son courrier passe par Microsoft 365, et son SPF
+n'autorise que lui, en refus strict :
+`v=spf1 include:spf.protection.outlook.com -all`. o2switch n'y figure pas.
+Le DMARC est `p=none`. En l'état, les invitations parties d'o2switch au nom de
+cette adresse risquent le dossier indésirable. Deux voies :
+
+- ajouter les adresses d'o2switch au SPF, chez Infomaniak, avec l'accès de
+  Florie : `v=spf1 include:spf.protection.outlook.com ip4:109.234.164.92
+  ip4:109.234.163.0/24 -all` (les adresses que le SPF de
+  `natureetdietetique.com` autorise déjà) ;
+- ou faire partir les invitations d'une adresse de `natureetdietetique.com`
+  (`invitations_from`, plus bas), les réponses arrivant chez Florie.
+
+La marche à suivre générale :
+
+1. chercher l'enregistrement SPF de `deternodf.ch` (un TXT qui commence par
+   `v=spf1`) chez l'hébergeur de ce domaine ;
+2. s'il n'inclut pas le serveur d'o2switch, l'ajouter, ou demander à
+   l'hébergeur de le faire ;
+3. faire un essai depuis « Mes messages », « M'envoyer d'abord un essai », et
+   regarder s'il arrive en boîte de réception.
+
+Si le domaine ne peut pas être modifié, une ligne dans `config.php` fait partir
+les invitations d'une adresse du domaine du site, les réponses allant toujours
+à Florie :
+
+```php
+'invitations_from' => 'florie@natureetdietetique.com',
+```
+
+L'adresse ci-dessus est un exemple : elle doit exister dans cPanel avant
+d'être utilisée.
+
+Chaque e-mail porte un lien de désinscription (`public/api/desinscription.php`).
+Une personne désinscrite reste dans les fiches, marquée, et ne reçoit plus
+aucun envoi groupé.
+
 ## 3. L'adresse à donner à Florie
 
 Le back-office est sur `https://natureetdietetique.com/admin/`.

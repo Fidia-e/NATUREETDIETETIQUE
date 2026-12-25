@@ -1,7 +1,7 @@
 ---
 title: "Deux heures le dimanche, cinq dîners dans la semaine"
 seoTitle: "Batch cooking : 2 h le dimanche, 5 dîners prêts"
-description: "Une méthode de batch cooking simple : deux heures le dimanche pour cinq dîners faits maison, sans congélateur immense ni matériel particulier."
+description: "Une méthode de batch cooking : deux heures le dimanche pour cinq dîners faits maison, sans congélateur immense ni matériel particulier."
 keyword: "batch cooking"
 pubDate: 2026-07-12
 category: Recettes
@@ -45,4 +45,4 @@ C'est ce qui fait toute la différence entre cinq fois le même dîner et cinq d
 
 ## Ce qu'il faut accepter
 
-Le dimanche vous coûtera deux heures. Elles vous rendront environ trois heures dans la semaine, et surtout cinq décisions que vous n'aurez pas à prendre fatigué. C'est là que se joue la différence, bien plus que dans le contenu de l'assiette.
+Le dimanche vous coûtera deux heures. Elles vous en rendront dans la semaine, et surtout cinq décisions que vous n'aurez pas à prendre fatigué. C'est là que se joue la différence, bien plus que dans le contenu de l'assiette.

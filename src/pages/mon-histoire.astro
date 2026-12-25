@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import Photo from '../components/Photo.astro';
+import ClosingCall from '../components/ClosingCall.astro';
 import { practitioner } from '../config';
 
 /** Le recit, tel que Florie l'ecrit. */
@@ -33,9 +34,8 @@ const workshops = [
   description="Florie d'Eternod : première cliente en 1982, une santé qui bascule en 2010, et le chemin qui m'a menée à accompagner autrement."
 >
   <PageHero
-    eyebrow="Mon histoire"
     title="Je suis passée par là avant d'accompagner"
-    lead="Cette démarche ne vient pas d'un manuel. Elle vient de ce que j'ai cherché pour moi, longtemps, avant d'en faire mon métier."
+    lead="Cette démarche vient de ce que j'ai cherché pour moi, longtemps, avant d'en faire mon métier."
   />
 
   <section class="section">
@@ -73,8 +73,7 @@ const workshops = [
       />
 
       <div class="stack">
-        <p class="eyebrow">Je m'engage</p>
-        <h2>Vous rendre autonome, pas dépendant</h2>
+        <h2>Je m'engage à vous rendre autonome</h2>
         <p>
           Passionnée par tout ce qui touche la santé depuis mon adolescence, je
           chemine depuis presque 30 ans avec la nature. Même si, avec mon
@@ -98,9 +97,8 @@ const workshops = [
   <section class="section">
     <div class="container training">
       <div class="stack">
-        <p class="eyebrow">Mon parcours de formation</p>
         <h2>Conseillère en diététique naturelle</h2>
-        <ul class="training__list">
+        <ul class="ruled">
           {studies.map((item) => <li>{item}</li>)}
         </ul>
       </div>
@@ -111,7 +109,7 @@ const workshops = [
           participant à de nombreux stages et formations dans différents
           domaines de la nutrition et de la santé, notamment :
         </p>
-        <ul class="training__list">
+        <ul class="ruled">
           {workshops.map((item) => <li>{item}</li>)}
         </ul>
         <p>
@@ -123,18 +121,12 @@ const workshops = [
     </div>
   </section>
 
-  <section class="section section--green">
-    <div class="container cta">
-      <div>
-        <h2>Et vous, où en êtes-vous ?</h2>
-        <p class="lead">
-          Trois minutes de questions pour poser le décor, puis quinze minutes
-          ensemble si vous le souhaitez.
-        </p>
-      </div>
-      <a class="button button--gold" href="/bilan/">Faire le bilan</a>
-    </div>
-  </section>
+  <ClosingCall
+    title="Et vous, où en êtes-vous ?"
+    text="Trois minutes de questions pour poser le décor, puis quinze minutes ensemble si vous le souhaitez."
+    label="Faire le bilan"
+    href="/bilan/"
+  />
 </BaseLayout>
 
 <style>
@@ -157,7 +149,7 @@ const workshops = [
   .story__reveal {
     margin-top: var(--space-md);
     padding: var(--space-sm) var(--space-md);
-    background: var(--color-gold-wash);
+    background: var(--color-surface-alt);
     border-radius: var(--radius-md);
     font-family: var(--font-ui);
     font-size: var(--text-lg);
@@ -190,9 +182,9 @@ const workshops = [
 
   .engage blockquote {
     margin: var(--space-sm) 0 0;
-    font-family: var(--font-ui);
-    font-size: var(--text-lg);
-    font-style: italic;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    line-height: 1.45;
     color: var(--color-green-deep);
   }
 
@@ -201,43 +193,6 @@ const workshops = [
     grid-template-columns: 0.8fr 1.2fr;
     gap: var(--space-xl);
     align-items: start;
-  }
-
-  .training__list {
-    list-style: none;
-    padding: 0;
-    margin: var(--space-xs) 0 0;
-    display: grid;
-    gap: var(--space-2xs);
-  }
-
-  .training__list li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-xs);
-  }
-
-  /* La meme pastille que la liste de la page accompagnement */
-  .training__list li::before {
-    content: '';
-    width: 0.5rem;
-    height: 0.5rem;
-    margin-top: 0.6em;
-    border-radius: 50%;
-    background: var(--color-green-leaf);
-  }
-
-  .cta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-  }
-
-  .cta .lead {
-    max-width: 48ch;
-    margin-top: var(--space-2xs);
   }
 
   @media (max-width: 60rem) {

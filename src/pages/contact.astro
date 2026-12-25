@@ -12,7 +12,6 @@ const subject = encodeURIComponent('Demande depuis le site');
   description="Écrire, appeler ou réserver quinze minutes offertes avec Florie d'Eternod, accompagnement en nutrition à Matran, canton de Fribourg."
 >
   <PageHero
-    eyebrow="Contact"
     title="Écrivez, appelez, ou réservez un créneau"
     lead="Je réponds sous 48 heures ouvrées. Pour une question rapide, le téléphone reste le plus efficace."
   />
@@ -25,15 +24,15 @@ const subject = encodeURIComponent('Demande depuis le site');
       </div>
 
       <aside class="contact-layout__aside">
-      <article class="channel">
+      <div class="channel">
         <h2>Par téléphone</h2>
         <p class="channel__value">
           <a href={`tel:${contact.phoneLink}`}>{contact.phone}</a>
         </p>
-        <p>Du lundi au vendredi, 9 h – 19 h. Laissez un message, je rappelle.</p>
-      </article>
+        <p>Du lundi au vendredi, de 9&nbsp;h à 19&nbsp;h. Laissez un message, je rappelle.</p>
+      </div>
 
-      <article class="channel">
+      <div class="channel">
         <h2>Par e-mail</h2>
         <p class="channel__value">
           <a href={`mailto:${contact.email}?subject=${subject}`}>
@@ -44,18 +43,18 @@ const subject = encodeURIComponent('Demande depuis le site');
           Décrivez votre situation en quelques lignes : cela me permet de vous
           répondre utilement dès le premier message.
         </p>
-      </article>
+      </div>
 
-      <article class="channel channel--highlight">
+      <div class="channel">
         <h2>En quinze minutes</h2>
         <p>
           Un échange court et sans frais, pour savoir si cette démarche vous
           correspond. C'est souvent plus rapide qu'un long e-mail.
         </p>
-        <a class="button button--gold channel__cta" href="/rendez-vous/">
+        <a class="button button--ghost channel__cta" href="/rendez-vous/">
           Réserver un créneau
         </a>
-      </article>
+      </div>
       </aside>
     </div>
 
@@ -87,7 +86,7 @@ const subject = encodeURIComponent('Demande depuis le site');
 
   .contact-layout__aside {
     display: grid;
-    gap: var(--space-md);
+    gap: var(--space-lg);
   }
 
   @media (max-width: 62rem) {
@@ -96,27 +95,15 @@ const subject = encodeURIComponent('Demande depuis le site');
     }
   }
 
-  .channel {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-md);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .channel--highlight {
-    background: var(--color-green-wash);
-    border-color: var(--color-green-leaf);
-  }
-
   .channel h2 {
     font-size: var(--text-lg);
+    margin-bottom: var(--space-2xs);
   }
 
   .channel__value {
     font-family: var(--font-ui);
     font-size: var(--text-xl);
-    font-weight: 800;
+    font-weight: 700;
     margin: var(--space-2xs) 0;
     word-break: break-word;
   }

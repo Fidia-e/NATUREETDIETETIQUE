@@ -46,9 +46,8 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <PageHero
-    eyebrow="Conseils nutrition"
     title="Des repères pour mieux manger, utilisables dès demain"
-    lead="Pas de recette miracle ni de liste d'aliments magiques. Des explications sur ce qui se passe réellement, et ce que vous pouvez en faire."
+    lead="Des explications sur ce qui se passe dans votre corps quand vous mangez, et ce que vous pouvez en faire."
   />
 
   <section class="section">
@@ -71,7 +70,7 @@ const jsonLd = [
         }
       </div>
 
-      <div class="grid grid--3 posts" id="liste-articles">
+      <div class="ruled posts" id="liste-articles">
         {
           posts.map((post, index) => (
             <div class="posts__item" data-category={post.data.category}>
@@ -90,44 +89,31 @@ const jsonLd = [
   .filters {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-xs);
-    margin-bottom: var(--space-lg);
+    gap: var(--space-2xs) var(--space-md);
+    margin-bottom: var(--space-md);
   }
 
   .filter {
-    padding: 0.4rem 1rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0;
     background: transparent;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
+    border: 0;
     font-family: var(--font-ui);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     font-weight: 600;
     color: var(--color-text-muted);
     cursor: pointer;
-    transition: background-color var(--transition), color var(--transition),
-      border-color var(--transition);
   }
 
   .filter:hover {
-    border-color: var(--color-green-leaf);
     color: var(--color-green-deep);
   }
 
   .filter[aria-pressed='true'] {
-    background: var(--color-green-deep);
-    border-color: var(--color-green-deep);
-    color: #ffffff;
-  }
-
-  /*
-   * `auto-fill` et non `auto-fit`, le defaut de `.grid--3`. Une fois le
-   * filtre pose il ne reste parfois qu'un article : avec `auto-fit` les
-   * colonnes vides s'effacent et la carte restante s'etirait sur toute la
-   * largeur. Les colonnes restent donc en place, et une carte garde la meme
-   * taille qu'on en affiche une ou quatre.
-   */
-  .posts {
-    grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    color: var(--color-green-deep);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
   }
 
   .posts__item {

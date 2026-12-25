@@ -93,17 +93,6 @@ const structured = [siteGraph(Astro.site!), ...jsonLd];
     }
   </head>
   <body>
-    {/* Pose le drapeau avant le premier rendu : sans JavaScript, ou si le
-        script echoue, rien n'est masque. */}
-    <script is:inline>
-      if (
-        'IntersectionObserver' in window &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ) {
-        document.documentElement.dataset.reveal = 'on';
-      }
-    </script>
-
     <a class="skip-link" href="#contenu">Aller au contenu</a>
     <SiteHeader />
     <main id="contenu">
@@ -111,26 +100,6 @@ const structured = [siteGraph(Astro.site!), ...jsonLd];
     </main>
     <SiteFooter />
     <ScrollBar />
-
-    <script is:inline>
-      // Apparition au defilement : une seule fois par bloc, puis on oublie.
-      if (document.documentElement.dataset.reveal === 'on') {
-        const vu = new IntersectionObserver(
-          (entrees) => {
-            for (const e of entrees) {
-              if (!e.isIntersecting) continue;
-              e.target.dataset.seen = '';
-              vu.unobserve(e.target);
-            }
-          },
-          { rootMargin: '0px 0px -12% 0px' }
-        );
-
-        for (const bloc of document.querySelectorAll('main > section')) {
-          vu.observe(bloc);
-        }
-      }
-    </script>
 
     <style>
       .skip-link {

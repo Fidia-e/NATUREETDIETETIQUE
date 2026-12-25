@@ -1,14 +1,56 @@
 ---
 /*
  * L'espace de Florie : les bilans recus du quiz (public/api/bilans.php), ses
- * dossiers clients (public/api/clients.php) et les articles du blog
+ * dossiers clients (public/api/clients.php), ses listes a relancer et ses
+ * invitations (public/api/invitations.php), et les articles du blog
  * (public/api/blog.php). Cette page n'est qu'une
  * interface, toute la logique est cote serveur. Elle garde le gabarit du site, donc son
  * pied de page et sa signature, et reste hors des moteurs de recherche.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { CATEGORIES, CTAS } from '../lib/article-rules';
-import { practitioner, site } from '../config';
+import { contact, practitioner, site } from '../config';
+
+/*
+ * Les pages a partager : ses funnels, chacun avec son formulaire [Fidia,
+ * 2026-12-21, « les funnels Zinzino, les funnels Sonatec, qu'elle puisse y
+ * avoir accès et les faire diffuser »]. Le titre est celui de la page : c'est
+ * lui qui accompagne le lien, Florie n'a rien a ecrire.
+ */
+const siteUrl = Astro.site?.origin ?? 'https://natureetdietetique.com';
+const SHARE_PAGES = [
+  {
+    path: '/le-chiffre/',
+    name: 'L’équilibre cellulaire',
+    brand: 'Zinzino, le BalanceTest',
+    title: 'Le chiffre le plus important de votre santé',
+    hint: 'La vidéo de deux minutes sur l’équilibre cellulaire, puis un formulaire pour être rappelé.',
+  },
+  {
+    path: '/eau-structuree/',
+    name: 'L’eau structurée',
+    brand: 'Sonatec',
+    title: "L'eau structurée selon Sonatec",
+    hint: 'Le film de Sonatec, puis un formulaire pour être rappelé.',
+  },
+  {
+    path: '/bilan/',
+    name: 'Le bilan en 3 minutes',
+    brand: '',
+    title: 'Bilan offert : faites le point en 3 minutes',
+    hint: 'Trois minutes de questions, un compte rendu tout de suite, et ses coordonnées si la personne veut être rappelée.',
+  },
+].map((page) => {
+  const url = `${siteUrl}${page.path}`;
+  const text = `${page.title} : ${url}`;
+  return {
+    ...page,
+    url,
+    shown: url.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(text)}`,
+    email: `mailto:?subject=${encodeURIComponent(page.title)}&body=${encodeURIComponent(text)}`,
+  };
+});
 ---
 
 <BaseLayout
@@ -19,7 +61,7 @@ import { practitioner, site } from '../config';
     <meta name="robots" content="noindex, nofollow" />
   </Fragment>
 
-  <div class="container admin" data-site-url={Astro.site?.origin}>
+  <div class="container admin" data-site-url={Astro.site?.origin} data-own-email={contact.email}>
     <div class="admin-row">
       <h1>Mon espace</h1>
       <button class="button button--ghost" type="button" id="logout" hidden>Se déconnecter</button>
@@ -39,11 +81,15 @@ import { practitioner, site } from '../config';
       <button class="button button--primary" type="submit">Entrer</button>
     </form>
 
-    {/* ---- Les deux rubriques, une fois connectée ---- */}
+    {/* ---- Les rubriques, une fois connectée ---- */}
     <nav class="admin-tabs" id="tabs" aria-label="Rubriques" hidden>
       <button class="admin-tab" type="button" id="tab-bilans">Demandes reçues</button>
       <button class="admin-tab" type="button" id="tab-clients">Mes clients</button>
+      <button class="admin-tab" type="button" id="tab-relances">À relancer</button>
+      <button class="admin-tab" type="button" id="tab-messages">Mes messages</button>
+      <button class="admin-tab" type="button" id="tab-share">À partager</button>
       <button class="admin-tab" type="button" id="tab-articles">Mes articles</button>
+      <button class="admin-tab" type="button" id="tab-posts">Mes posts</button>
     </nav>
 
     {/* ---- Bilans reçus du quiz [Fidia, 2026-12-01, « elle est nulle en
@@ -62,16 +108,20 @@ import { practitioner, site } from '../config';
     <section id="clients-view" hidden>
       <div class="admin-row">
         <h2>Mes clients</h2>
-        <button class="button button--primary" type="button" id="new-client">Nouveau dossier</button>
+        <div class="admin-actions">
+          <button class="button button--ghost" type="button" id="open-import">Importer des clients</button>
+          <button class="button button--primary" type="button" id="new-client">Nouveau dossier</button>
+        </div>
       </div>
       <p class="admin-hint">
         Un dossier par personne : ses coordonnées, tes notes et ses documents.
         Tout reste ici, protégé par ton mot de passe.
       </p>
       <label class="admin-search">
-        <span>Chercher un nom</span>
+        <span>Chercher un nom, un e-mail ou un numéro</span>
         <input type="search" id="client-search" autocomplete="off" />
       </label>
+      <p class="admin-hint" id="clients-count" aria-live="polite"></p>
       <ul class="admin-articles" id="clients"></ul>
     </section>
 
@@ -88,6 +138,10 @@ import { practitioner, site } from '../config';
             <input type="text" id="client-nom" maxlength="120" required />
           </div>
           <div>
+            <label for="client-prenom">Prénom <span class="admin-counter">pour tes messages</span></label>
+            <input type="text" id="client-prenom" maxlength="80" />
+          </div>
+          <div>
             <label for="client-telephone">Téléphone</label>
             <input type="tel" id="client-telephone" maxlength="40" />
           </div>
@@ -96,6 +150,50 @@ import { practitioner, site } from '../config';
             <input type="email" id="client-email" maxlength="200" />
           </div>
         </div>
+        {/* Qui l'a parrainee, et qui elle a parraine [Fidia, 2026-12-22] */}
+        <div>
+          <label for="client-parrain">Son parrain ou sa marraine</label>
+          <select id="client-parrain">
+            <option value="">Personne</option>
+          </select>
+          <div class="admin-sponsored" id="client-filleuls" hidden></div>
+        </div>
+        {/* Ce qui fait les listes a relancer [proposition du 2026-12-05] */}
+        <fieldset class="admin-suivi">
+          <legend>Son suivi</legend>
+          <div class="admin-pair">
+            <div>
+              <label for="client-depuis">Début du suivi</label>
+              <input type="date" id="client-depuis" />
+            </div>
+            <div>
+              <label for="client-contact">Dernier contact</label>
+              <input type="date" id="client-contact" />
+            </div>
+            <div>
+              <label for="client-abonnement">Abonnement</label>
+              <select id="client-abonnement">
+                <option value="">Pas d'abonnement</option>
+                <option value="en-cours">En cours</option>
+                <option value="arrete">Arrêté</option>
+              </select>
+            </div>
+            <div id="client-arret-row" hidden>
+              <label for="client-arret">Arrêté le</label>
+              <input type="date" id="client-arret" />
+            </div>
+          </div>
+          <div>
+            <p class="admin-label" id="client-tests-label">Ses BalanceTests</p>
+            <ul class="admin-tests" id="client-tests" aria-labelledby="client-tests-label"></ul>
+            <button class="admin-link" type="button" id="client-add-test">Ajouter un BalanceTest</button>
+          </div>
+          <label class="admin-check">
+            <input type="checkbox" id="client-desinscrit" />
+            Ne plus lui envoyer d'e-mails groupés
+          </label>
+          <p class="admin-hint" id="client-relances" hidden></p>
+        </fieldset>
         <div>
           <label for="client-notes">Mes notes</label>
           <textarea id="client-notes" rows="12"></textarea>
@@ -108,13 +206,263 @@ import { practitioner, site } from '../config';
         <h3>Ses documents</h3>
         <ul class="admin-articles" id="client-documents"></ul>
         <button class="button button--ghost" type="button" id="client-add-document">Ajouter un document</button>
-        <input type="file" id="client-file" accept="application/pdf,image/*" hidden />
+        <input type="file" id="client-file" accept="application/pdf,image/*,.doc,.docx" hidden />
         <p class="admin-hint">
-          Un PDF ou une photo, 15 Mo au plus. Sur ton téléphone, tu peux aussi
+          Un PDF, une photo ou un document Word, 15 Mo au plus. Sur ton téléphone, tu peux aussi
           prendre la photo directement.
         </p>
+
+        {/* Le dossier ecrit de chaque lecture de rapport [proposition du 2026-12-05] */}
+        <h3>Ses dossiers écrits</h3>
+        <ul class="admin-articles" id="client-ecrits"></ul>
+        <button class="button button--ghost" type="button" id="client-new-ecrit">Écrire son dossier</button>
+
         <button class="admin-link admin-client__delete" type="button" id="client-delete">Supprimer ce dossier</button>
       </div>
+    </section>
+
+    {/* ---- Tous les clients réunis : Outlook, l'agenda, Dropbox, ou le tableau
+         [proposition du 2026-12-05] ---- */}
+    <section id="import-view" hidden>
+      {/* Monte au premier usage (mount) : la page de connexion reste legere. */}
+      <template>
+      <div class="admin-row">
+        <h2>Importer des clients</h2>
+        <button class="admin-link" type="button" id="import-back">Retour à la liste</button>
+      </div>
+      <p class="admin-hint">
+        Rien n'est enregistré avant que tu aies vu ce qui va se passer et cliqué
+        sur « Importer ». Une personne déjà dans tes clients n'est pas recréée :
+        sa fiche est complétée, sans rien effacer de ce que tu y as écrit.
+      </p>
+
+      {/* Tout son Dropbox d'un coup [Fidia, 2026-12-22, « elle a tout sur Dropbox »] */}
+      <div class="admin-import__source admin-import__folders">
+        <h3>Tes dossiers clients, avec leurs documents</h3>
+        <p class="admin-hint">
+          Choisis le dossier qui contient tous tes clients, avec un dossier par
+          personne. Chaque dossier devient une fiche, et ses PDF, photos et
+          documents Word y sont rangés. Ton Dropbox ne change pas. À faire
+          depuis ton ordinateur.
+        </p>
+        <button class="button button--primary" type="button" id="folders-choose">Choisir le dossier</button>
+        <input type="file" id="folders-input" multiple hidden />
+      </div>
+
+      <div class="admin-import__plan" id="folders-plan" hidden>
+        <h3 id="folders-summary"></h3>
+        <p class="admin-hint">Décoche ce qui n'est pas un client.</p>
+        <ul class="admin-folders" id="folders-list"></ul>
+        <details id="folders-skipped" hidden>
+          <summary id="folders-skipped-title"></summary>
+          <ul id="folders-skipped-list"></ul>
+        </details>
+        <div class="admin-actions">
+          <button class="button button--primary" type="button" id="folders-confirm">Tout ranger</button>
+          <button class="admin-link" type="button" id="folders-cancel">Annuler</button>
+        </div>
+      </div>
+
+      <div class="admin-import">
+        <div class="admin-import__source">
+          <h3>Un fichier</h3>
+          <p class="admin-hint">
+            Tes contacts exportés d'Outlook (fichier .csv), ton agenda (fichier
+            .ics), ou le tableau à compléter.
+          </p>
+          <button class="button button--ghost" type="button" id="import-choose">Choisir un fichier</button>
+          <input type="file" id="import-file" accept=".csv,.ics,.txt,text/csv,text/calendar" hidden />
+        </div>
+        <div class="admin-import__source">
+          <h3>Une liste de noms</h3>
+          <label for="import-names">Un nom par ligne, par exemple tes dossiers Dropbox</label>
+          <textarea id="import-names" rows="5"></textarea>
+          <button class="button button--ghost" type="button" id="import-read-names">Lire cette liste</button>
+        </div>
+        <div class="admin-import__source">
+          <h3>Le tableau à compléter</h3>
+          <p class="admin-hint">
+            Pour les clients qui ne sont nulle part en numérique. Il s'ouvre
+            dans Excel : une ligne par personne, puis tu l'importes ici.
+          </p>
+          <button class="button button--ghost" type="button" id="import-table">Télécharger le tableau</button>
+        </div>
+      </div>
+
+      <div class="admin-import__plan" id="import-plan" hidden>
+        <h3 id="import-summary"></h3>
+        <ul class="admin-articles" id="import-list"></ul>
+        <div class="admin-actions">
+          <button class="button button--primary" type="button" id="import-confirm">Importer</button>
+          <button class="admin-link" type="button" id="import-cancel">Annuler</button>
+        </div>
+      </div>
+      </template>
+    </section>
+
+    {/* ---- Ta liste à relancer : trois listes, triées à chaque ouverture
+         [proposition du 2026-12-05] ---- */}
+    <section id="relances-view" hidden>
+      <h2>À relancer</h2>
+      <p class="admin-hint">
+        Trois listes, remises à jour chaque fois que tu ouvres ton espace. Une
+        personne que tu relances sort de sa liste.
+      </p>
+      <div class="admin-followups" id="followups"></div>
+    </section>
+
+    {/* ---- Ses funnels, a diffuser [Fidia, 2026-12-21] ---- */}
+    <section id="share-view" hidden>
+      {/* Monte au premier usage (mount) : la page de connexion reste legere. */}
+      <template>
+      <h2>À partager</h2>
+      <p class="admin-hint">
+        Tes pages à envoyer autour de toi. Chacune a son formulaire : quand
+        quelqu'un demande à être rappelé, ça arrive dans « Demandes reçues ».
+      </p>
+      <ul class="admin-share">
+        {SHARE_PAGES.map((page) => (
+          <li class="admin-share__item" data-share-url={page.url} data-share-title={page.title}>
+            <h3>{page.name}</h3>
+            <p class="admin-hint">{page.brand && <strong>{page.brand}. </strong>}{page.hint}</p>
+            <p class="admin-share__url">{page.shown}</p>
+            <div class="admin-actions">
+              {/* Le partage du telephone : WhatsApp, SMS, Messenger... Cache la ou il n'existe pas */}
+              <button class="button button--primary" type="button" data-share-native hidden>Partager</button>
+              <button class="button button--ghost" type="button" data-share-copy>Copier le lien</button>
+              <a class="button button--ghost" href={page.whatsapp} target="_blank" rel="noopener">WhatsApp</a>
+              <a class="button button--ghost" href={page.email}>E-mail</a>
+              <a class="admin-link" href={page.path} target="_blank" rel="noopener">Voir la page</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+      </template>
+    </section>
+
+    {/* ---- Tes invitations, prêtes à partir [proposition du 2026-12-05] ---- */}
+    <section id="messages-view" hidden>
+      {/* Monte au premier usage (mount) : la page de connexion reste legere. */}
+      <template>
+      <h2>Mes messages</h2>
+
+      <div class="admin-step">
+        <h3>1. À qui ?</h3>
+        <label for="message-group">Le groupe</label>
+        <select id="message-group">
+          <option value="tous">Tous mes clients</option>
+          <option value="en-cours">Abonnement en cours</option>
+          <option value="controle">Tests de contrôle à proposer</option>
+          <option value="abonnement">Abonnements arrêtés</option>
+          <option value="silence">Sans nouvelles depuis un an</option>
+          <option value="choix" id="message-group-choice" hidden>Ma sélection</option>
+        </select>
+        <p class="admin-hint" id="message-count"></p>
+        <details class="admin-recipients">
+          <summary>Voir et décocher des personnes</summary>
+          <ul class="admin-recipients__list" id="message-recipients"></ul>
+        </details>
+      </div>
+
+      <div class="admin-step">
+        <h3>2. Quel message ?</h3>
+        <div class="admin-pair">
+          <div>
+            <label for="message-model">Message</label>
+            <select id="message-model"></select>
+          </div>
+          <div>
+            <label for="message-title">Son nom, pour toi</label>
+            <input type="text" id="message-title" maxlength="120" />
+          </div>
+        </div>
+        <div>
+          <label for="message-subject">Objet de l'e-mail</label>
+          <input type="text" id="message-subject" maxlength="150" />
+        </div>
+        <div>
+          <label for="message-text">Le message</label>
+          <textarea id="message-text" rows="12"></textarea>
+          <p class="admin-hint">
+            Écris {'{prénom}'} là où doit venir le prénom de chaque personne.
+            Tu peux modifier le texte avant chaque envoi : le message enregistré
+            ne change que si tu cliques sur « Enregistrer ce message ».
+          </p>
+        </div>
+        <div class="admin-actions">
+          <button class="button button--ghost" type="button" id="message-save">Enregistrer ce message</button>
+          <button class="admin-link" type="button" id="message-new">Nouveau message</button>
+          <button class="admin-link" type="button" id="message-delete">Supprimer ce message</button>
+        </div>
+      </div>
+
+      <div class="admin-step">
+        <h3>3. Comment l'envoyer ?</h3>
+        <div class="admin-send">
+          <div>
+            <button class="button button--primary" type="button" id="send-email">Envoyer par e-mail</button>
+            <p class="admin-hint" id="send-email-hint"></p>
+            <button class="admin-link" type="button" id="send-test">M'envoyer d'abord un essai</button>
+          </div>
+          <div>
+            <button class="button button--ghost" type="button" id="send-whatsapp">Préparer pour WhatsApp</button>
+            <p class="admin-hint">Un bouton par personne, qui ouvre le message prêt à partir.</p>
+          </div>
+        </div>
+        <ul class="admin-articles" id="send-report" hidden></ul>
+      </div>
+      </template>
+    </section>
+
+    {/* ---- Ton dossier écrit en un clic [proposition du 2026-12-05] ---- */}
+    <section id="report-view" hidden>
+      {/* Monte au premier usage (mount) : la page de connexion reste legere. */}
+      <template>
+      <div class="admin-row">
+        <h2 id="report-heading">Dossier écrit</h2>
+        <button class="admin-link" type="button" id="report-back">Retour à son dossier</button>
+      </div>
+      <div class="admin-report">
+        <div class="admin-report__input">
+          <label for="report-notes">Tes notes de la lecture du rapport</label>
+          <textarea id="report-notes" rows="18"></textarea>
+          <p class="admin-hint">
+            Saute une ligne entre deux paragraphes. « ## » au début d'une ligne
+            en fait un intertitre, « - » un point de liste, et **deux étoiles**
+            autour d'un mot le mettent en gras.
+          </p>
+          <div class="admin-actions">
+            <button class="button button--primary" type="button" id="report-save">Garder dans son dossier</button>
+            <button class="button button--ghost" type="button" id="report-print">Imprimer ou enregistrer en PDF</button>
+          </div>
+          <details class="admin-report__model">
+            <summary>Mon modèle</summary>
+            <p class="admin-hint">
+              Recopie ici le texte de ton modèle Word, celui qui revient à chaque
+              dossier. Écris {'{notes}'} là où doivent venir tes notes, et
+              {' '}{'{prénom}'} ou {'{date}'} si tu en as besoin.
+            </p>
+            <textarea id="report-model" rows="10" aria-label="Mon modèle"></textarea>
+            <button class="button button--ghost" type="button" id="report-model-save">Enregistrer mon modèle</button>
+          </details>
+        </div>
+
+        {/* Le document tel qu'il s'imprime, a ses couleurs */}
+        <article class="report-doc" id="report-doc" aria-label="Aperçu du dossier écrit">
+          <header class="report-doc__head">
+            <p class="report-doc__brand">{site.name}</p>
+            <p class="report-doc__contact">
+              {practitioner.fullName}<br />
+              {contact.address.street}, {contact.address.zip} {contact.address.city}<br />
+              <span class="report-doc__nowrap">{contact.phone}</span>, {contact.email}
+            </p>
+          </header>
+          <h2 class="report-doc__title" id="report-title"></h2>
+          <p class="report-doc__date" id="report-date"></p>
+          <div class="report-doc__body" id="report-body"></div>
+        </article>
+      </div>
+      </template>
     </section>
 
     {/* ---- Liste des articles ---- */}
@@ -125,6 +473,20 @@ import { practitioner, site } from '../config';
       </div>
       <p class="admin-notice" id="deploy" hidden></p>
       <ul class="admin-articles" id="articles"></ul>
+    </section>
+
+    {/* ---- Les posts des réseaux sociaux : Zina, dans le compte de Florie au
+         Spot, s'ouvre déjà connectée (public/api/zina.php) [Fidia, 2026-12-08] ---- */}
+    <section id="posts-view" hidden>
+      <h2>Mes posts</h2>
+      <p class="admin-hint">
+        Zina s'ouvre dans un nouvel onglet, déjà connectée à ton compte du Spot.
+        Tu lui donnes ton sujet, tu relis et tu modifies le texte comme tu veux,
+        puis tu le copies.
+      </p>
+      <a class="button button--primary admin-zina" href="/api/zina.php?action=ouvrir" target="_blank" rel="noopener">
+        Créer un post avec Zina
+      </a>
     </section>
 
     {/* ---- Rédaction ---- */}
@@ -560,6 +922,371 @@ import { practitioner, site } from '../config';
     color: #8c1d18;
   }
 
+  .admin-zina {
+    justify-self: start;
+    margin-top: var(--space-md);
+  }
+
+  /* ---- Les boutons côte à côte ---- */
+  .admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+  }
+
+  /* ---- Le suivi, dans la fiche ---- */
+  .admin-suivi {
+    display: grid;
+    gap: var(--space-sm);
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .admin-suivi legend {
+    padding: 0 var(--space-2xs);
+  }
+
+  .admin-label {
+    font-weight: 600;
+  }
+
+  .admin-tests {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-sm);
+    margin-top: var(--space-2xs);
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-tests:empty {
+    display: none;
+  }
+
+  .admin-tests li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+  }
+
+  .admin .admin-tests input[type='date'] {
+    width: auto;
+    margin-top: 0;
+  }
+
+  /* ---- L'import ---- */
+  .admin-import {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-md);
+    margin-top: var(--space-md);
+  }
+
+  .admin-import__source {
+    display: grid;
+    gap: var(--space-xs);
+    align-content: start;
+    justify-items: start;
+    padding: var(--space-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .admin-import__folders {
+    margin-top: var(--space-md);
+  }
+
+  .admin-folders {
+    display: grid;
+    gap: var(--space-xs);
+    margin: var(--space-sm) 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-sponsored {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-sm);
+    margin-top: var(--space-xs);
+  }
+
+  .admin-import__source label {
+    font-weight: 400;
+  }
+
+  .admin-import__plan {
+    display: grid;
+    gap: var(--space-sm);
+    margin-top: var(--space-lg);
+  }
+
+  /* ---- Les listes à relancer ---- */
+  /* Les pages a partager : un fond teinte, pas de trait sur un cote */
+  .admin-share {
+    display: grid;
+    gap: var(--space-md);
+    margin: var(--space-md) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-share__item {
+    padding: var(--space-md);
+    background: var(--color-green-wash);
+    border-radius: var(--radius-md);
+  }
+
+  .admin-share__item h3 {
+    margin-top: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 400;
+  }
+
+  .admin-share__url {
+    margin: var(--space-xs) 0 var(--space-sm);
+    color: var(--color-green-deep);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-followups {
+    display: grid;
+    gap: var(--space-lg);
+    margin-top: var(--space-md);
+  }
+
+  .admin-followup {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-md);
+    background: var(--color-green-wash);
+    border-radius: var(--radius-md);
+  }
+
+  .admin-followup h3 {
+    margin-top: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 400;
+  }
+
+  .admin-followup__count {
+    font-family: var(--font-ui);
+    font-size: var(--text-base);
+    color: var(--color-text-muted);
+  }
+
+  .admin-followup > .admin-actions {
+    justify-content: space-between;
+  }
+
+  .admin-followup details summary {
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    color: var(--color-green-deep);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ---- Les messages ---- */
+  .admin-step {
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .admin-step h3 {
+    margin-top: 0;
+  }
+
+  .admin-step select,
+  .admin-step .select {
+    max-width: 28rem;
+  }
+
+  /* Le select sur mesure prend la place du select dans les champs de l'espace */
+  .admin .select {
+    margin-top: var(--space-2xs);
+  }
+
+  .admin .select__button {
+    border-color: var(--color-taupe);
+    background: var(--color-surface);
+  }
+
+  .admin-recipients summary {
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    color: var(--color-green-deep);
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .admin-recipients__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-2xs) var(--space-md);
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-recipients__list .admin-check {
+    align-items: flex-start;
+  }
+
+  .admin-send {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-md);
+  }
+
+  .admin-send > div {
+    display: grid;
+    gap: var(--space-2xs);
+    align-content: start;
+    justify-items: start;
+  }
+
+  #send-report {
+    margin-top: var(--space-sm);
+  }
+
+  /* ---- Le dossier écrit ---- */
+  .admin-report {
+    display: grid;
+    gap: var(--space-lg);
+    margin-top: var(--space-md);
+  }
+
+  .admin-report__input {
+    display: grid;
+    gap: var(--space-sm);
+    align-content: start;
+    min-width: 0;
+  }
+
+  .admin-report__model {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .admin-report__model summary {
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    color: var(--color-green-deep);
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .admin-report__model .button {
+    justify-self: start;
+    margin-top: var(--space-xs);
+  }
+
+  .report-doc {
+    min-width: 0;
+    padding: var(--space-lg);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+
+  .report-doc__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-lg);
+  }
+
+  .report-doc__brand {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    color: var(--color-green-deep);
+  }
+
+  .report-doc__contact {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-align: right;
+  }
+
+  .report-doc__nowrap {
+    white-space: nowrap;
+  }
+
+  .admin .report-doc__title {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    color: var(--color-green-deep);
+  }
+
+  .report-doc__date {
+    margin-bottom: var(--space-md);
+    color: var(--color-text-muted);
+  }
+
+  .report-doc__body {
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .admin .report-doc__body h3 {
+    margin-top: var(--space-sm);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 400;
+  }
+
+  .report-doc__body ul {
+    display: grid;
+    gap: var(--space-2xs);
+    padding-left: 1.25rem;
+  }
+
+  @media (min-width: 60rem) {
+    .admin-report {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      align-items: start;
+    }
+  }
+
+  /* Imprimer depuis l'espace : seul le dossier écrit sort, sur toute la page. */
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+
+    #report-doc,
+    #report-doc * {
+      visibility: visible;
+    }
+
+    #report-doc {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 0;
+      border: 0;
+    }
+  }
+
   .admin-articles {
     display: grid;
     gap: var(--space-xs);
@@ -801,6 +1528,40 @@ import { practitioner, site } from '../config';
     type FaqItem,
   } from '../lib/article-rules';
   import { FLAG_THRESHOLD, STRONG_THRESHOLD } from '../lib/quiz-scoring';
+  import {
+    FOLLOW_UPS,
+    clientDetails,
+    fillMessage,
+    followUps,
+    isoDay,
+    lastNews,
+    lastTest,
+    matchesSearch,
+    sponsorChoices,
+    sponsorDetails,
+    sponsoredBy,
+    whatsappLink,
+    type ClientRecord,
+    type FollowUpItem,
+    type FollowUpKey,
+    type FollowUpList,
+    type Subscription,
+  } from '../lib/client-records';
+  import {
+    blankTable,
+    decodeText,
+    parseCsv,
+    parseIcs,
+    planImport,
+    rowsFromEvents,
+    rowsFromNames,
+    rowsFromTable,
+    type ImportPlan,
+    type ImportRow,
+  } from '../lib/client-import';
+  import { clientsNamed, planFolders, type FolderPlan } from '../lib/client-folders';
+  import { DEFAULT_MODEL, fillReport, reportBlocks, type Inline } from '../lib/written-report';
+  import { enhanceSelects } from '../lib/custom-select';
 
   interface Bilan {
     id: string;
@@ -817,11 +1578,8 @@ import { practitioner, site } from '../config';
     reponses: { question: string; reponse: string }[];
   }
 
-  interface ClientSummary {
-    id: string;
-    nom: string;
-    telephone: string;
-    email: string;
+  /** Ce que renvoie la liste : la fiche sans ses notes ni ses documents. */
+  interface ClientSummary extends ClientRecord {
     modifie: string;
     documents: number;
   }
@@ -834,15 +1592,26 @@ import { practitioner, site } from '../config';
     ajoute: string;
   }
 
-  interface Client {
+  /** Un dossier ecrit garde dans la fiche : les notes de lecture, et le texte tel qu'il est sorti. */
+  interface Ecrit {
     id: string;
-    nom: string;
-    telephone: string;
-    email: string;
+    date: string;
     notes: string;
-    cree: string;
+    texte: string;
+  }
+
+  interface Client extends ClientRecord {
+    notes: string;
     modifie: string;
     documents: ClientDocument[];
+    ecrits: Ecrit[];
+  }
+
+  interface Message {
+    id: string;
+    titre: string;
+    objet: string;
+    texte: string;
   }
 
   interface Article {
@@ -865,9 +1634,11 @@ import { practitioner, site } from '../config';
   const API = '/api/blog.php';
   const BILANS_API = '/api/bilans.php';
   const CLIENTS_API = '/api/clients.php';
+  const INVITATIONS_API = '/api/invitations.php';
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
   const siteUrl = document.querySelector<HTMLElement>('.admin')?.dataset.siteUrl ?? '';
+  const ownEmail = document.querySelector<HTMLElement>('.admin')?.dataset.ownEmail ?? '';
   const views = {
     login: $('login-view'),
     bilans: $('bilans-view'),
@@ -875,6 +1646,12 @@ import { practitioner, site } from '../config';
     client: $('client-view'),
     list: $('list-view'),
     editor: $('editor-view'),
+    posts: $('posts-view'),
+    import: $('import-view'),
+    relances: $('relances-view'),
+    messages: $('messages-view'),
+    share: $('share-view'),
+    report: $('report-view'),
   };
   const notice = $('notice');
   const faqList = $('faq');
@@ -902,7 +1679,13 @@ import { practitioner, site } from '../config';
   let deployTimer = 0;
   // Un texte en cours ne se perd pas : ni en quittant la page, ni quand la session expire.
   let dirty = false;
-  let resumeEditor = false;
+  /**
+   * La vue ou Florie ecrivait quand sa session a expire : apres la reconnexion,
+   * elle y revient, son texte intact (articles, fiche, dossier ecrit, message).
+   */
+  let resumeView: 'editor' | 'client' | 'report' | 'messages' | null = null;
+  const WRITING_VIEWS = ['editor', 'client', 'report', 'messages'] as const;
+  const writingView = () => WRITING_VIEWS.find((view) => !views[view].hidden) ?? null;
 
   // ---- Échanges avec le serveur ------------------------------------
 
@@ -915,7 +1698,7 @@ import { practitioner, site } from '../config';
     });
     const data = await response.json().catch(() => ({ error: 'Réponse illisible du serveur.' }));
     if (response.status === 401 && action !== 'login') {
-      resumeEditor = !views.editor.hidden;
+      resumeView = writingView() ?? resumeView;
       show('login');
     }
     if (!response.ok) throw new Error(data.error ?? 'Une erreur est survenue.');
@@ -929,14 +1712,41 @@ import { practitioner, site } from '../config';
     if (message !== '') notice.scrollIntoView({ block: 'nearest' });
   }
 
+  /** Les vues rangees dans un <template>, et ce qui les branche une fois montees. */
+  const binders: Partial<Record<keyof typeof views, () => void>> = {};
+
+  /** Monte une vue a sa premiere ouverture : elle n'alourdit pas la page avant. */
+  function mount(view: keyof typeof views) {
+    const template = views[view].querySelector<HTMLTemplateElement>(':scope > template');
+    if (!template) return;
+    views[view].replaceChildren(template.content.cloneNode(true));
+    // Les selects de la vue, dessines a la charte avant qu'on y touche
+    enhanceSelects(views[view]);
+    binders[view]?.();
+  }
+
   function show(view: keyof typeof views) {
+    mount(view);
     Object.entries(views).forEach(([name, element]) => (element.hidden = name !== view));
     $('logout').hidden = view === 'login';
     $('tabs').hidden = view === 'login';
     // La rubrique ouverte : un dossier appartient aux clients, la rédaction aux articles
-    const current =
-      view === 'bilans' ? 'tab-bilans' : view === 'clients' || view === 'client' ? 'tab-clients' : 'tab-articles';
-    for (const tab of ['tab-bilans', 'tab-clients', 'tab-articles']) {
+    const tabs: Record<keyof typeof views, string> = {
+      login: '',
+      bilans: 'tab-bilans',
+      clients: 'tab-clients',
+      client: 'tab-clients',
+      import: 'tab-clients',
+      report: 'tab-clients',
+      relances: 'tab-relances',
+      messages: 'tab-messages',
+      share: 'tab-share',
+      list: 'tab-articles',
+      editor: 'tab-articles',
+      posts: 'tab-posts',
+    };
+    const current = tabs[view];
+    for (const tab of ['tab-bilans', 'tab-clients', 'tab-relances', 'tab-messages', 'tab-share', 'tab-articles', 'tab-posts']) {
       if (tab === current) $(tab).setAttribute('aria-current', 'page');
       else $(tab).removeAttribute('aria-current');
     }
@@ -1051,14 +1861,17 @@ import { practitioner, site } from '../config';
 
   const clientFields = {
     nom: $<HTMLInputElement>('client-nom'),
+    prenom: $<HTMLInputElement>('client-prenom'),
     telephone: $<HTMLInputElement>('client-telephone'),
     email: $<HTMLInputElement>('client-email'),
     notes: $<HTMLTextAreaElement>('client-notes'),
+    depuis: $<HTMLInputElement>('client-depuis'),
+    contact: $<HTMLInputElement>('client-contact'),
+    abonnement: $<HTMLSelectElement>('client-abonnement'),
+    arret: $<HTMLInputElement>('client-arret'),
+    desinscrit: $<HTMLInputElement>('client-desinscrit'),
+    parrain: $<HTMLSelectElement>('client-parrain'),
   };
-
-  /** Pour chercher « Hélène » en tapant « helene ». */
-  const plain = (text: string) =>
-    text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   const sizeText = (bytes: number) =>
     bytes < 1000000 ? `${Math.max(1, Math.round(bytes / 1000))} Ko` : `${(bytes / 1000000).toFixed(1).replace('.', ',')} Mo`;
@@ -1068,16 +1881,15 @@ import { practitioner, site } from '../config';
 
   function renderClients() {
     const list = $('clients');
-    const search = plain($<HTMLInputElement>('client-search').value.trim());
-    const shown = clients.filter((client) => plain(client.nom).includes(search));
+    const query = $<HTMLInputElement>('client-search').value;
+    const shown = clients.filter((client) => matchesSearch(client, query));
     list.replaceChildren(
       ...shown.map((client) => {
         const item = el('li');
         const text = el('div');
-        const details = [client.telephone, client.documents === 1 ? '1 document' : `${client.documents} documents`];
         text.append(
           el('p', { className: 'admin-articles__name', textContent: client.nom }),
-          el('p', { className: 'admin-articles__meta', textContent: details.filter(Boolean).join(' · ') })
+          el('p', { className: 'admin-articles__meta', textContent: [...clientDetails(client), ...sponsorDetails(client, clients)].join(', ') })
         );
         const actions = el('div', { className: 'admin-articles__actions' });
         actions.append(linkButton('Ouvrir', () => openClient(client.id)));
@@ -1087,9 +1899,17 @@ import { practitioner, site } from '../config';
     );
     if (shown.length === 0) {
       list.append(
-        el('li', { textContent: clients.length === 0 ? 'Aucun dossier pour le moment.' : 'Aucun nom ne correspond.' })
+        el('li', { textContent: clients.length === 0 ? 'Aucun dossier pour le moment.' : 'Personne ne correspond.' })
       );
     }
+    // Combien de dossiers, et combien la recherche en garde
+    const count = $('clients-count');
+    count.textContent =
+      clients.length === 0
+        ? ''
+        : shown.length === clients.length
+          ? clients.length === 1 ? '1 dossier' : `${clients.length} dossiers`
+          : `${shown.length} sur ${clients.length} dossiers`;
   }
 
   async function loadClients() {
@@ -1115,7 +1935,7 @@ import { practitioner, site } from '../config';
           el('p', { className: 'admin-articles__name', textContent: document.nom }),
           el('p', {
             className: 'admin-articles__meta',
-            textContent: `Ajouté le ${dayText(document.ajoute)} · ${sizeText(document.taille)}`,
+            textContent: `Ajouté le ${dayText(document.ajoute)}, ${sizeText(document.taille)}`,
           })
         );
         const actions = el('div', { className: 'admin-articles__actions' });
@@ -1138,31 +1958,109 @@ import { practitioner, site } from '../config';
     }
   }
 
+  /** Les BalanceTests de la fiche : un champ date par test. */
+  function renderTests(dates: string[]) {
+    $('client-tests').replaceChildren(
+      ...dates.map((date) => {
+        const item = el('li');
+        const input: HTMLInputElement = Object.assign(document.createElement('input'), { type: 'date', value: date });
+        input.setAttribute('aria-label', 'Date du BalanceTest');
+        const remove = linkButton('Retirer', () => {
+          item.remove();
+          clientDirty = true;
+        });
+        item.append(input, remove);
+        return item;
+      })
+    );
+  }
+
+  const readTests = () =>
+    [...$('client-tests').querySelectorAll<HTMLInputElement>('input[type="date"]')].map((input) => input.value).filter(Boolean);
+
+  const channelText = (canal: string) => (canal === 'whatsapp' ? 'par WhatsApp' : 'par e-mail');
+
+  /** Ce que la fiche dit des relances et de la desinscription. */
+  function renderRelances(client: Client | null) {
+    const line = $('client-relances');
+    const parts: string[] = [];
+    if (client?.desinscrit) parts.push(`Ne veut plus recevoir tes e-mails groupés depuis le ${formatDate(client.desinscrit)}.`);
+    const recent = (client?.relances ?? []).slice(-3).reverse();
+    if (recent.length) {
+      parts.push(
+        `Dernières relances : ${recent.map((relance) => `${channelText(relance.canal)} le ${formatDate(relance.date)}`).join(', ')}.`
+      );
+    }
+    line.textContent = parts.join(' ');
+    line.hidden = parts.length === 0;
+  }
+
+  const syncArret = () => ($('client-arret-row').hidden = clientFields.abonnement.value !== 'arrete');
+
+  /** Le parrainage : qui l'a parrainee, au choix, et qui elle a parraine. */
+  function renderSponsor(client: Client | null) {
+    const id = client?.id ?? '';
+    clientFields.parrain.replaceChildren(
+      el('option', { value: '', textContent: 'Personne' }),
+      ...sponsorChoices(id, clients).map((other) => el('option', { value: other.id, textContent: other.nom }))
+    );
+    clientFields.parrain.value = client?.parrain ?? '';
+    const sponsored = sponsoredBy(id, clients);
+    const block = $('client-filleuls');
+    block.replaceChildren(
+      el('p', { className: 'admin-label', textContent: 'A parrainé' }),
+      ...sponsored.map((other) =>
+        linkButton(other.nom, () => {
+          if (leaveClient()) openClient(other.id);
+        })
+      )
+    );
+    block.hidden = sponsored.length === 0;
+  }
+
   /** Affiche un dossier : celui qu'on vient d'ouvrir, ou un nouveau, vide. */
   function fillClient(client: Client | null, prefill: Partial<Client> = {}) {
     currentClient = client;
     const source = client ?? prefill;
     clientFields.nom.value = source.nom ?? '';
+    clientFields.prenom.value = source.prenom ?? '';
     clientFields.telephone.value = source.telephone ?? '';
     clientFields.email.value = source.email ?? '';
     clientFields.notes.value = source.notes ?? '';
+    clientFields.depuis.value = source.clienteDepuis ?? '';
+    clientFields.contact.value = source.dernierContact ?? '';
+    clientFields.abonnement.value = source.abonnement ?? '';
+    clientFields.arret.value = source.abonnementArret ?? '';
+    clientFields.desinscrit.checked = Boolean(source.desinscrit);
+    syncArret();
+    renderTests(source.tests ?? []);
+    renderRelances(client);
+    renderSponsor(client);
     $('client-title').textContent = client ? client.nom : 'Nouveau dossier';
-    // Les documents s'ajoutent a un dossier deja enregistre
+    // Les documents et les dossiers ecrits s'ajoutent a un dossier deja enregistre
     $('client-documents-block').hidden = client === null;
-    if (client) renderDocuments(client);
+    if (client) {
+      renderDocuments(client);
+      renderEcrits(client);
+    }
     clientDirty = false;
   }
 
   async function openClient(id?: string) {
     say('');
     if (!id) {
+      // La liste a jour, pour choisir un parrain ; sans elle, le dossier s'ouvre quand meme
+      await freshClients().catch(() => {});
       fillClient(null);
       show('client');
       clientFields.nom.focus();
       return;
     }
     try {
-      const { client } = await api(`get&id=${encodeURIComponent(id)}`, undefined, CLIENTS_API);
+      const [{ client }] = await Promise.all([
+        api(`get&id=${encodeURIComponent(id)}`, undefined, CLIENTS_API),
+        freshClients(),
+      ]);
       fillClient(client);
       show('client');
     } catch (error) {
@@ -1202,7 +2100,14 @@ import { practitioner, site } from '../config';
       }
       const { client } = await api(
         'save',
-        { nom: fullName(bilan), telephone: bilan.telephone, email: bilan.email, notes: bilanNotes(bilan) },
+        {
+          nom: fullName(bilan),
+          prenom: bilan.prenom,
+          telephone: bilan.telephone,
+          email: bilan.email,
+          notes: bilanNotes(bilan),
+          dernierContact: bilan.recu.slice(0, 10),
+        },
         CLIENTS_API
       );
       fillClient(client);
@@ -1221,18 +2126,45 @@ import { practitioner, site } from '../config';
         {
           id: currentClient?.id ?? '',
           nom: clientFields.nom.value,
+          prenom: clientFields.prenom.value,
           telephone: clientFields.telephone.value,
           email: clientFields.email.value,
           notes: clientFields.notes.value,
+          clienteDepuis: clientFields.depuis.value,
+          dernierContact: clientFields.contact.value,
+          abonnement: clientFields.abonnement.value as Subscription,
+          abonnementArret: clientFields.arret.value,
+          tests: readTests(),
+          desinscrit: clientFields.desinscrit.checked,
+          parrain: clientFields.parrain.value,
         },
         CLIENTS_API
       );
       const created = currentClient === null;
+      await freshClients().catch(() => {});
       fillClient(client);
       say(created ? 'Le dossier est créé. Tu peux maintenant y ajouter ses documents.' : 'C’est enregistré.');
     } catch (error) {
       say((error as Error).message, true);
     }
+  }
+
+  /** Envoie un document vers une fiche. `unique` : rien si son contenu y est deja. */
+  async function sendDocument(client: string, file: File, name = file.name, unique = false) {
+    const data = new FormData();
+    data.append('client', client);
+    data.append('document', file, name);
+    if (unique) data.append('unique', '1');
+    const response = await fetch(`${CLIENTS_API}?action=upload`, {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrf },
+      body: data,
+      credentials: 'same-origin',
+    });
+    const result = await response.json().catch(() => ({ error: 'Réponse illisible du serveur.' }));
+    if (response.status === 401) show('login');
+    if (!response.ok) throw new Error(result.error ?? 'Le document n’a pas pu être ajouté.');
+    return result as { client: Client; doublon?: boolean };
   }
 
   async function uploadDocument(file: File) {
@@ -1241,20 +2173,9 @@ import { practitioner, site } from '../config';
       say('Ce document est trop lourd : 15 Mo au plus.', true);
       return;
     }
-    const data = new FormData();
-    data.append('client', currentClient.id);
-    data.append('document', file);
     say(`Envoi de « ${file.name} »…`);
     try {
-      const response = await fetch(`${CLIENTS_API}?action=upload`, {
-        method: 'POST',
-        headers: { 'X-CSRF-Token': csrf },
-        body: data,
-        credentials: 'same-origin',
-      });
-      const result = await response.json().catch(() => ({ error: 'Réponse illisible du serveur.' }));
-      if (response.status === 401) show('login');
-      if (!response.ok) throw new Error(result.error ?? 'Le document n’a pas pu être ajouté.');
+      const result = await sendDocument(currentClient.id, file);
       currentClient = result.client;
       renderDocuments(result.client);
       say('Document ajouté.');
@@ -1290,9 +2211,10 @@ import { practitioner, site } from '../config';
     }
   }
 
-  /** Quitter un dossier dont les notes ne sont pas enregistrées ? */
+  /** Quitter un dossier, ou un dossier ecrit, qui n'est pas enregistre ? */
   const leaveClient = () =>
-    views.client.hidden || !clientDirty || confirm('Quitter sans enregistrer tes notes ?');
+    (views.client.hidden || !clientDirty || confirm('Quitter sans enregistrer tes notes ?')) &&
+    (views.report.hidden || !reportDirty || confirm('Quitter sans garder ce dossier écrit ?'));
 
   async function removeBilan(bilan: Bilan) {
     const what = bilan.type === 'rappel' ? 'la demande' : 'le bilan';
@@ -1301,6 +2223,740 @@ import { practitioner, site } from '../config';
       await api('delete', { id: bilan.id }, BILANS_API);
       say('Bilan supprimé.');
       await loadBilans();
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  // ---- Tous les clients réunis : l'import ----------------------------
+
+  let importPlan: ImportPlan | null = null;
+
+  /** La liste a jour, pour reconnaitre qui est deja la. */
+  async function freshClients() {
+    clients = (await api('list', undefined, CLIENTS_API)).clients;
+    return clients;
+  }
+
+  function openImport() {
+    say('');
+    // La vue d'abord : ses champs n'existent qu'une fois montee
+    mount('import');
+    importPlan = null;
+    $('import-plan').hidden = true;
+    if (!placing) closeFolderPlan();
+    $<HTMLTextAreaElement>('import-names').value = '';
+    show('import');
+  }
+
+  /** Ce qu'une ligne apporte, en quelques mots. */
+  function rowDetails(row: ImportRow) {
+    return [
+      row.telephone,
+      row.email,
+      row.clienteDepuis ? `suivi depuis le ${formatDate(row.clienteDepuis)}` : '',
+      row.dernierContact ? `dernier contact le ${formatDate(row.dernierContact)}` : '',
+      row.abonnement === 'en-cours' ? 'abonnement en cours' : row.abonnement === 'arrete' ? 'abonnement arrêté' : '',
+      row.tests.length === 1 ? '1 BalanceTest' : row.tests.length > 1 ? `${row.tests.length} BalanceTests` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+  }
+
+  function showPlan(plan: ImportPlan, emptyMessage: string) {
+    importPlan = plan;
+    const total = plan.create.length + plan.update.length;
+    if (total === 0) {
+      $('import-plan').hidden = true;
+      say(emptyMessage, true);
+      return;
+    }
+    say('');
+    const parts = [
+      plan.create.length === 1 ? '1 nouvelle fiche' : plan.create.length > 1 ? `${plan.create.length} nouvelles fiches` : '',
+      plan.update.length === 1 ? '1 fiche complétée' : plan.update.length > 1 ? `${plan.update.length} fiches complétées` : '',
+    ];
+    $('import-summary').textContent = parts.filter(Boolean).join(' et ');
+    const rows = [...plan.create.map((row) => ({ row, isNew: true })), ...plan.update.map((row) => ({ row, isNew: false }))];
+    $('import-list').replaceChildren(
+      ...rows.map(({ row, isNew }) => {
+        const item = el('li');
+        const text = el('div');
+        text.append(
+          el('p', { className: 'admin-articles__name', textContent: row.nom }),
+          el('p', {
+            className: 'admin-articles__meta',
+            textContent: [isNew ? 'Nouvelle fiche' : 'Déjà dans tes clients : complétée', rowDetails(row)].filter(Boolean).join(', '),
+          })
+        );
+        item.append(text);
+        return item;
+      })
+    );
+    $('import-plan').hidden = false;
+    $('import-plan').scrollIntoView({ block: 'center' });
+  }
+
+  async function readImportFile(file: File) {
+    try {
+      const text = decodeText(await file.arrayBuffer());
+      const known = await freshClients();
+      if (/BEGIN:VCALENDAR/.test(text)) {
+        // L'agenda ne cree personne : il date les fiches qui existent
+        const rows = rowsFromEvents(parseIcs(text), known, isoDay(new Date()), [ownEmail]);
+        showPlan(
+          planImport(rows, known),
+          'Aucun rendez-vous de cet agenda ne correspond à un nom de tes clients. Importe d’abord tes contacts, puis ton agenda.'
+        );
+        return;
+      }
+      showPlan(
+        planImport(rowsFromTable(parseCsv(text)), known),
+        'Aucun client trouvé dans ce fichier. Il faut une ligne de titres (Nom, Prénom, E-mail…) puis une ligne par personne.'
+      );
+    } catch (error) {
+      say((error as Error).message || 'Ce fichier ne peut pas être lu.', true);
+    }
+  }
+
+  async function readImportNames() {
+    try {
+      const rows = rowsFromNames($<HTMLTextAreaElement>('import-names').value);
+      showPlan(planImport(rows, await freshClients()), 'Écris au moins un nom, un par ligne.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function confirmImport() {
+    if (!importPlan) return;
+    const rows = [...importPlan.create, ...importPlan.update];
+    const button = $<HTMLButtonElement>('import-confirm');
+    button.disabled = true;
+    let created = 0;
+    let updated = 0;
+    try {
+      // Par paquets de 200 : un gros carnet d'adresses passe sans attendre trop longtemps
+      for (let start = 0; start < rows.length; start += 200) {
+        say(`Import en cours… ${start} sur ${rows.length}`);
+        const result = await api('import', { rows: rows.slice(start, start + 200) }, CLIENTS_API);
+        created += result.crees;
+        updated += result.completes;
+      }
+      importPlan = null;
+      await loadClients();
+      say(
+        [
+          created === 1 ? '1 fiche créée' : `${created} fiches créées`,
+          updated === 1 ? '1 fiche complétée' : `${updated} fiches complétées`,
+        ].join(', ') + '.'
+      );
+    } catch (error) {
+      say((error as Error).message, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // ---- Ses dossiers Dropbox, avec leurs documents ---------------------
+
+  type ChosenFile = { path: string; size: number; source: File };
+  let folderPlan: FolderPlan<ChosenFile> | null = null;
+  // Un rangement en cours : fermer la page l'interromprait
+  let placing = false;
+
+  const countText = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
+
+  function closeFolderPlan() {
+    folderPlan = null;
+    $('folders-plan').hidden = true;
+  }
+
+  /** Les personnes cochees, et ce que ca represente. */
+  function chosenPeople() {
+    const keys = new Set(
+      [...$('folders-list').querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value)
+    );
+    return (folderPlan?.people ?? []).filter((person) => keys.has(person.key));
+  }
+
+  function refreshFolderSummary() {
+    const people = chosenPeople();
+    const files = people.reduce((total, person) => total + person.files.length, 0);
+    $('folders-summary').textContent = `${countText(people.length, 'client', 'clients')}, ${countText(files, 'document', 'documents')}`;
+    $<HTMLButtonElement>('folders-confirm').disabled = people.length === 0;
+  }
+
+  async function readFolders(files: File[]) {
+    closeFolderPlan();
+    try {
+      const chosen = files.map((source) => ({ path: source.webkitRelativePath || source.name, size: source.size, source }));
+      const plan = planFolders(chosen, await freshClients());
+      if (plan.people.length === 0) {
+        say('Aucun dossier de client ici. Choisis le dossier qui contient un dossier par personne.', true);
+        return;
+      }
+      say('');
+      folderPlan = plan;
+      $('folders-list').replaceChildren(
+        ...plan.people.map((person) => {
+          const item = el('li');
+          const label = el('label', { className: 'admin-check' });
+          const box: HTMLInputElement = document.createElement('input');
+          box.type = 'checkbox';
+          box.value = person.key;
+          box.checked = !person.ambiguous;
+          box.disabled = person.ambiguous;
+          const details = [
+            person.ambiguous
+              ? 'plusieurs fiches portent ce nom : ajoute ses documents toi-même, depuis la bonne fiche'
+              : person.id ? 'déjà dans tes clients' : 'nouvelle fiche',
+            countText(person.files.length, 'document', 'documents'),
+            person.folders.length > 1 ? `réunit les dossiers ${person.folders.map((name) => `« ${name} »`).join(' et ')}` : '',
+          ];
+          const text = el('span');
+          text.append(
+            el('strong', { textContent: person.nom }),
+            el('span', { className: 'admin-articles__meta', textContent: ` ${details.filter(Boolean).join(', ')}` })
+          );
+          label.append(box, text);
+          item.append(label);
+          return item;
+        })
+      );
+      $('folders-skipped').hidden = plan.skipped.length === 0;
+      $('folders-skipped-title').textContent = countText(plan.skipped.length, 'fichier laissé de côté', 'fichiers laissés de côté');
+      $('folders-skipped-list').replaceChildren(
+        ...plan.skipped.map(({ path, reason }) => el('li', { textContent: `${path} : ${reason}` }))
+      );
+      refreshFolderSummary();
+      $('folders-plan').hidden = false;
+      $('folders-plan').scrollIntoView({ block: 'start' });
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function placeFolders() {
+    const people = chosenPeople();
+    if (people.length === 0 || placing) return;
+    const button = $<HTMLButtonElement>('folders-confirm');
+    button.disabled = true;
+    placing = true;
+    const total = people.reduce((sum, person) => sum + person.files.length, 0);
+    const failed: string[] = [];
+    let done = 0;
+    let added = 0;
+    let already = 0;
+    try {
+      const missing = people.filter((person) => !person.id).map((person) => ({ nom: person.nom }));
+      for (let start = 0; start < missing.length; start += 200) {
+        await api('import', { rows: missing.slice(start, start + 200) }, CLIENTS_API);
+      }
+      const known = await freshClients();
+      for (const person of people) {
+        // Une seule fiche a ce nom, sinon rien ne part : pas de document chez la mauvaise personne
+        const named = clientsNamed(known, person.key);
+        const id = person.id || (named.length === 1 ? named[0].id : '');
+        for (const { file, name } of person.files) {
+          done += 1;
+          say(`Rangement en cours, ne ferme pas cette page : document ${done} sur ${total} (${person.nom})`);
+          try {
+            if (!id) throw new Error('fiche introuvable');
+            const result = await sendDocument(id, file.source, name, true);
+            if (result.doublon) already += 1;
+            else added += 1;
+          } catch (error) {
+            // Deconnectee : la suite echouerait de la meme facon
+            if (!views.login.hidden) throw new Error('Tu as été déconnectée. Reconnecte-toi et choisis le même dossier : ce qui est déjà rangé ne sera pas doublé.');
+            failed.push(`${person.nom}, ${name} : ${(error as Error).message}`);
+          }
+        }
+      }
+      const report = [
+        `C’est rangé : ${countText(people.length, 'client', 'clients')}, ${countText(added, 'document ajouté', 'documents ajoutés')}`,
+        already ? `${countText(already, 'document y était déjà', 'documents y étaient déjà')}` : '',
+      ].filter(Boolean).join(', ') + '.';
+      if (failed.length === 0) {
+        closeFolderPlan();
+        await loadClients();
+        say(report);
+        return;
+      }
+      // Ce qui n'est pas passe reste a l'ecran, avec sa raison
+      $('folders-skipped').hidden = false;
+      $<HTMLDetailsElement>('folders-skipped').open = true;
+      $('folders-skipped-title').textContent = countText(failed.length, 'document n’est pas passé', 'documents ne sont pas passés');
+      $('folders-skipped-list').replaceChildren(...failed.map((line) => el('li', { textContent: line })));
+      say(`${report} ${countText(failed.length, 'document n’est pas passé', 'documents ne sont pas passés')} : la liste est plus bas. Tu peux recommencer, rien ne sera doublé.`, true);
+    } catch (error) {
+      say((error as Error).message, true);
+    } finally {
+      placing = false;
+      button.disabled = false;
+    }
+  }
+
+  /** Le tableau a completer, telecharge depuis le navigateur : il ne contient que les titres. */
+  function downloadTable() {
+    const link = el('a', {
+      href: URL.createObjectURL(new Blob([blankTable()], { type: 'text/csv;charset=utf-8' })),
+      download: 'clients-a-completer.csv',
+    });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  // ---- Ta liste à relancer ---------------------------------------------
+
+  /** Pourquoi la personne est dans la liste, en une ligne. */
+  function followUpReason(key: FollowUpKey, item: FollowUpItem) {
+    const { client, since } = item;
+    if (key === 'controle') return `BalanceTest du ${formatDate(lastTest(client))} : contrôle à proposer depuis le ${formatDate(since)}`;
+    if (key === 'abonnement') return since ? `Abonnement arrêté le ${formatDate(since)}` : 'Abonnement arrêté';
+    return `Dernières nouvelles le ${formatDate(lastNews(client))}`;
+  }
+
+  function renderFollowUp(list: FollowUpList) {
+    const { title, hint } = FOLLOW_UPS[list.key];
+    const block = el('section', { className: 'admin-followup' });
+    const heading = el('h3', { textContent: `${title} ` });
+    heading.append(el('span', { className: 'admin-followup__count', textContent: `(${list.todo.length})` }));
+    const head = el('div', { className: 'admin-actions' });
+    head.append(heading);
+    if (list.todo.length > 1) {
+      head.append(
+        linkButton('Relancer tout le groupe', () =>
+          openMessages({ ids: list.todo.map((item) => item.client.id), motif: list.key, group: list.key })
+        )
+      );
+    }
+    block.append(head, el('p', { className: 'admin-hint', textContent: hint }));
+
+    const items = el('ul', { className: 'admin-articles' });
+    items.append(
+      ...list.todo.map((item) => {
+        const line = el('li');
+        const text = el('div');
+        text.append(
+          el('p', { className: 'admin-articles__name', textContent: item.client.nom }),
+          el('p', { className: 'admin-articles__meta', textContent: followUpReason(list.key, item) })
+        );
+        const actions = el('div', { className: 'admin-articles__actions' });
+        const relancer = el('button', { className: 'button button--primary', type: 'button', textContent: 'Relancer' });
+        relancer.addEventListener('click', () =>
+          openMessages({ ids: [item.client.id], motif: list.key, group: 'choix', label: item.client.nom })
+        );
+        actions.append(relancer, linkButton('Son dossier', () => openClient(item.client.id)));
+        line.append(text, actions);
+        return line;
+      })
+    );
+    if (list.todo.length === 0) items.append(el('li', { textContent: 'Personne à relancer dans cette liste.' }));
+    block.append(items);
+
+    if (list.done.length) {
+      const done = el('details');
+      done.append(el('summary', { textContent: `Déjà relancés (${list.done.length})` }));
+      const doneItems = el('ul', { className: 'admin-articles' });
+      doneItems.append(
+        ...list.done.map((item) => {
+          const line = el('li');
+          const text = el('div');
+          text.append(
+            el('p', { className: 'admin-articles__name', textContent: item.client.nom }),
+            el('p', { className: 'admin-articles__meta', textContent: `Relance faite le ${formatDate(item.relancee)}` })
+          );
+          line.append(text);
+          return line;
+        })
+      );
+      done.append(doneItems);
+      block.append(done);
+    }
+    return block;
+  }
+
+  async function loadRelances() {
+    show('relances');
+    const box = $('followups');
+    box.replaceChildren(el('p', { textContent: 'Chargement des listes…' }));
+    try {
+      const lists = followUps(await freshClients(), isoDay(new Date()));
+      box.replaceChildren(...lists.map(renderFollowUp));
+    } catch (error) {
+      box.replaceChildren();
+      say((error as Error).message, true);
+    }
+  }
+
+  // ---- Tes invitations, prêtes à partir -------------------------------
+
+  type Group = 'tous' | 'en-cours' | FollowUpKey | 'choix';
+
+  let messages: Message[] = [];
+  let currentMessage: Message | null = null;
+  /** La selection venue d'une liste a relancer : ses personnes et la liste d'ou elles viennent. */
+  let choice: { ids: string[]; motif: FollowUpKey | ''; label: string } = { ids: [], motif: '', label: '' };
+  let motif: FollowUpKey | '' = '';
+
+  // Relies a la vue au premier montage (bindMessages)
+  let groupSelect!: HTMLSelectElement;
+  let messageFields!: {
+    model: HTMLSelectElement;
+    title: HTMLInputElement;
+    subject: HTMLInputElement;
+    text: HTMLTextAreaElement;
+  };
+
+  /** Les personnes d'un groupe, d'apres les fiches du jour. */
+  function groupMembers(group: Group): ClientSummary[] {
+    if (group === 'tous') return clients;
+    if (group === 'en-cours') return clients.filter((client) => client.abonnement === 'en-cours');
+    if (group === 'choix') return clients.filter((client) => choice.ids.includes(client.id));
+    const list = followUps(clients, isoDay(new Date())).find((item) => item.key === group);
+    return (list?.todo ?? []).map((item) => item.client as ClientSummary);
+  }
+
+  /** Les personnes cochees. */
+  const recipients = () => {
+    const checked = new Set(
+      [...$('message-recipients').querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value)
+    );
+    return clients.filter((client) => checked.has(client.id));
+  };
+
+  const canEmail = (client: ClientSummary) => client.email !== '' && client.desinscrit === '';
+
+  function refreshCount() {
+    const chosen = recipients();
+    const emailable = chosen.filter(canEmail).length;
+    $('message-count').textContent =
+      chosen.length === 0 ? 'Personne dans ce groupe.' : chosen.length === 1 ? '1 personne.' : `${chosen.length} personnes.`;
+    const without = chosen.length - emailable;
+    $('send-email').textContent = emailable === 1 ? 'Envoyer par e-mail à 1 personne' : `Envoyer par e-mail à ${emailable} personnes`;
+    $('send-email-hint').textContent =
+      without === 0
+        ? 'Depuis ton adresse, avec un lien pour se désinscrire.'
+        : `Depuis ton adresse, avec un lien pour se désinscrire. ${without === 1 ? '1 personne n’a' : `${without} personnes n’ont`} pas d’adresse ou ne veu${without === 1 ? 't' : 'lent'} plus d’e-mails : WhatsApp reste possible.`;
+    $<HTMLButtonElement>('send-email').disabled = emailable === 0;
+  }
+
+  function renderRecipients() {
+    const group = groupSelect.value as Group;
+    // Les listes a relancer gardent leur motif : l'envoi sort la personne de sa liste
+    motif = group === 'choix' ? choice.motif : group === 'controle' || group === 'abonnement' || group === 'silence' ? group : '';
+    const members = groupMembers(group);
+    $('message-recipients').replaceChildren(
+      ...members.map((client) => {
+        const item = el('li');
+        const label = el('label', { className: 'admin-check' });
+        const box: HTMLInputElement = Object.assign(document.createElement('input'), {
+          type: 'checkbox',
+          value: client.id,
+          checked: true,
+        });
+        const note = !client.email ? ' (pas d’e-mail)' : client.desinscrit ? ' (ne veut plus d’e-mails)' : '';
+        label.append(box, `${client.nom}${note}`);
+        item.append(label);
+        return item;
+      })
+    );
+    $('send-report').hidden = true;
+    refreshCount();
+  }
+
+  function fillMessageFields(message: Message | null) {
+    currentMessage = message;
+    messageFields.title.value = message?.titre ?? '';
+    messageFields.subject.value = message?.objet ?? '';
+    messageFields.text.value = message?.texte ?? '';
+  }
+
+  function renderModels(selectedId?: string) {
+    messageFields.model.replaceChildren(
+      ...messages.map((message) => el('option', { value: message.id, textContent: message.titre }))
+    );
+    const selected = messages.find((message) => message.id === selectedId) ?? messages[0] ?? null;
+    if (selected) messageFields.model.value = selected.id;
+    fillMessageFields(selected);
+  }
+
+  async function openMessages(preset?: { ids: string[]; motif: FollowUpKey | ''; group: Group; label?: string }) {
+    say('');
+    show('messages');
+    try {
+      const [, loaded] = await Promise.all([freshClients(), api('messages', undefined, INVITATIONS_API)]);
+      messages = loaded.messages;
+      if (!currentMessage || !messages.some((message) => message.id === currentMessage?.id)) renderModels();
+      if (preset) {
+        choice = { ids: preset.ids, motif: preset.motif, label: preset.label ?? '' };
+        const option = $<HTMLOptionElement>('message-group-choice');
+        option.hidden = preset.group !== 'choix';
+        option.textContent = preset.label ? `Seulement ${preset.label}` : 'Ma sélection';
+        groupSelect.value = preset.group;
+      }
+      renderRecipients();
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function saveMessages(list: Message[], selectedId?: string) {
+    const result = await api('save-messages', { messages: list }, INVITATIONS_API);
+    messages = result.messages;
+    renderModels(selectedId ?? messages.at(-1)?.id);
+  }
+
+  async function saveCurrentMessage() {
+    const edited = {
+      id: currentMessage?.id ?? '',
+      titre: messageFields.title.value.trim(),
+      objet: messageFields.subject.value,
+      texte: messageFields.text.value,
+    };
+    if (!edited.titre) {
+      say('Donne un nom à ce message, pour le retrouver.', true);
+      return;
+    }
+    try {
+      const exists = messages.some((message) => message.id === edited.id);
+      const list = exists ? messages.map((message) => (message.id === edited.id ? edited : message)) : [...messages, edited];
+      await saveMessages(list, exists ? edited.id : undefined);
+      say('Message enregistré.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function deleteCurrentMessage() {
+    if (!currentMessage) return;
+    if (!confirm(`Supprimer le message « ${currentMessage.titre} » ?`)) return;
+    try {
+      await saveMessages(messages.filter((message) => message.id !== currentMessage?.id), messages[0]?.id);
+      say('Message supprimé.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  function newMessage() {
+    messageFields.model.value = '';
+    fillMessageFields(null);
+    messageFields.title.focus();
+  }
+
+  const draft = () => ({ objet: messageFields.subject.value.trim(), texte: messageFields.text.value.trim() });
+
+  async function sendTest() {
+    try {
+      const { envoye } = await api('essai', draft(), INVITATIONS_API);
+      say(`L’essai est parti vers ${envoye}. Regarde ta boîte, puis envoie au groupe.`);
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function sendEmails() {
+    const { objet, texte } = draft();
+    if (!objet || !texte) {
+      say(!objet ? 'Écris l’objet de l’e-mail.' : 'Le message est vide.', true);
+      return;
+    }
+    const chosen = recipients().filter(canEmail);
+    if (chosen.length === 0) return;
+    if (!confirm(`Envoyer « ${objet} » à ${chosen.length === 1 ? '1 personne' : `${chosen.length} personnes`}, depuis ton adresse ?`)) return;
+
+    const button = $<HTMLButtonElement>('send-email');
+    button.disabled = true;
+    const sent: string[] = [];
+    const skipped: { nom: string; raison: string }[] = [];
+    try {
+      for (let start = 0; start < chosen.length; start += 25) {
+        say(`Envoi en cours… ${start} sur ${chosen.length}`);
+        const result = await api(
+          'envoyer',
+          { ids: chosen.slice(start, start + 25).map((client) => client.id), objet, texte, motif },
+          INVITATIONS_API
+        );
+        sent.push(...result.envoyes);
+        skipped.push(...result.ignores);
+      }
+      say(sent.length === 1 ? 'C’est parti : 1 e-mail envoyé.' : `C’est parti : ${sent.length} e-mails envoyés.`);
+    } catch (error) {
+      say(`${(error as Error).message} ${sent.length} e-mail(s) déjà envoyé(s) avant l’arrêt.`, true);
+    } finally {
+      button.disabled = false;
+    }
+    const report = $('send-report');
+    report.replaceChildren(
+      ...skipped.map((item) => el('li', { textContent: `${item.nom} : pas envoyé, ${item.raison}.` }))
+    );
+    report.hidden = skipped.length === 0;
+    await freshClients().catch(() => {});
+  }
+
+  /** Un bouton WhatsApp par personne : le message s'ouvre sur son telephone, pret a partir. */
+  function prepareWhatsapp() {
+    const { texte } = draft();
+    if (!texte) {
+      say('Le message est vide.', true);
+      return;
+    }
+    say('');
+    const report = $('send-report');
+    report.replaceChildren(
+      ...recipients().map((client) => {
+        const item = el('li');
+        item.append(el('p', { className: 'admin-articles__name', textContent: client.nom }));
+        const link = whatsappLink(client.telephone, fillMessage(texte, client));
+        if (!link) {
+          item.append(el('p', { className: 'admin-articles__meta', textContent: 'Pas de numéro de portable dans sa fiche.' }));
+          return item;
+        }
+        const open = el('a', {
+          className: 'button button--ghost',
+          href: link,
+          target: '_blank',
+          rel: 'noopener',
+          textContent: 'Ouvrir WhatsApp',
+        });
+        open.addEventListener('click', () => {
+          open.textContent = 'Ouvert dans WhatsApp';
+          api('whatsapp', { id: client.id, motif }, INVITATIONS_API).catch(() => {});
+        });
+        item.append(open);
+        return item;
+      })
+    );
+    if (report.children.length === 0) report.append(el('li', { textContent: 'Personne n’est coché.' }));
+    report.hidden = false;
+    report.scrollIntoView({ block: 'center' });
+  }
+
+  // ---- Ton dossier écrit en un clic -----------------------------------
+
+  let reportModel: string | null = null;
+  let reportClient: Client | null = null;
+  let reportId = '';
+  let reportDirty = false;
+
+  function renderEcrits(client: Client) {
+    const list = $('client-ecrits');
+    list.replaceChildren(
+      ...[...client.ecrits].reverse().map((ecrit) => {
+        const item = el('li');
+        item.append(el('p', { className: 'admin-articles__name', textContent: `Dossier écrit du ${formatDate(ecrit.date)}` }));
+        const actions = el('div', { className: 'admin-articles__actions' });
+        actions.append(
+          linkButton('Ouvrir', () => openReport(client, ecrit)),
+          linkButton('Supprimer', () => removeEcrit(client, ecrit))
+        );
+        item.append(actions);
+        return item;
+      })
+    );
+    if (client.ecrits.length === 0) list.append(el('li', { textContent: 'Aucun dossier écrit pour le moment.' }));
+  }
+
+  /** Du texte et du gras, sans jamais passer par innerHTML. */
+  const inlineNodes = (parts: Inline[]) => parts.map((part) => (part.bold ? el('strong', { textContent: part.text }) : part.text));
+
+  function renderReport() {
+    if (!reportClient) return;
+    const date = formatDate(isoDay(new Date()));
+    const text = fillReport(reportModel ?? DEFAULT_MODEL, $<HTMLTextAreaElement>('report-notes').value, reportClient, date);
+    $('report-title').textContent = reportClient.nom;
+    $('report-date').textContent = date;
+    $('report-body').replaceChildren(
+      ...reportBlocks(text).map((block) => {
+        if (block.kind === 'heading') {
+          const heading = el('h3');
+          heading.append(...inlineNodes(block.text));
+          return heading;
+        }
+        if (block.kind === 'list') {
+          const list = el('ul');
+          list.append(
+            ...block.items.map((item) => {
+              const li = el('li');
+              li.append(...inlineNodes(item));
+              return li;
+            })
+          );
+          return list;
+        }
+        const paragraph = el('p');
+        block.lines.forEach((line, index) => {
+          if (index > 0) paragraph.append(el('br'));
+          paragraph.append(...inlineNodes(line));
+        });
+        return paragraph;
+      })
+    );
+    return text;
+  }
+
+  async function openReport(client: Client, ecrit?: Ecrit) {
+    if (!leaveClient()) return;
+    mount('report');
+    say('');
+    try {
+      if (reportModel === null) reportModel = (await api('modele', undefined, CLIENTS_API)).modele || DEFAULT_MODEL;
+      reportClient = client;
+      reportId = ecrit?.id ?? '';
+      $<HTMLTextAreaElement>('report-notes').value = ecrit?.notes ?? '';
+      $<HTMLTextAreaElement>('report-model').value = reportModel ?? DEFAULT_MODEL;
+      $('report-heading').textContent = `Dossier écrit de ${client.nom}`;
+      renderReport();
+      reportDirty = false;
+      clientDirty = false;
+      show('report');
+      $<HTMLTextAreaElement>('report-notes').focus();
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function saveReport() {
+    if (!reportClient) return;
+    const texte = renderReport() ?? '';
+    try {
+      const result = await api(
+        'save-ecrit',
+        { client: reportClient.id, id: reportId, notes: $<HTMLTextAreaElement>('report-notes').value, texte },
+        CLIENTS_API
+      );
+      reportClient = result.client;
+      reportId = result.ecrit.id;
+      reportDirty = false;
+      say('Le dossier écrit est gardé dans sa fiche.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function saveModel() {
+    const model = $<HTMLTextAreaElement>('report-model').value;
+    try {
+      await api('save-modele', { modele: model }, CLIENTS_API);
+      reportModel = model.trim() === '' ? DEFAULT_MODEL : model;
+      renderReport();
+      say('Ton modèle est enregistré.');
+    } catch (error) {
+      say((error as Error).message, true);
+    }
+  }
+
+  async function removeEcrit(client: Client, ecrit: Ecrit) {
+    if (!confirm(`Supprimer définitivement le dossier écrit du ${formatDate(ecrit.date)} ?`)) return;
+    try {
+      const result = await api('delete-ecrit', { client: client.id, id: ecrit.id }, CLIENTS_API);
+      currentClient = result.client;
+      renderEcrits(result.client);
+      say('Dossier écrit supprimé.');
     } catch (error) {
       say((error as Error).message, true);
     }
@@ -1592,9 +3248,10 @@ import { practitioner, site } from '../config';
       $<HTMLInputElement>('password').type = 'password';
       $('toggle-password').textContent = 'Afficher';
       $('toggle-password').setAttribute('aria-pressed', 'false');
-      if (resumeEditor) {
-        resumeEditor = false;
-        show('editor');
+      if (resumeView) {
+        // Les vues etaient seulement masquees : ce qui etait tape y est encore
+        show(resumeView);
+        resumeView = null;
         say('Te revoilà : ton texte est intact, tu peux enregistrer à nouveau.');
         return;
       }
@@ -1636,6 +3293,166 @@ import { practitioner, site } from '../config';
     if (file) uploadDocument(file);
   });
   $('client-delete').addEventListener('click', removeClient);
+  clientFields.abonnement.addEventListener('change', syncArret);
+  $('client-add-test').addEventListener('click', () => {
+    // Le test du jour par defaut : c'est le plus souvent celui qu'on vient de faire
+    renderTests([...readTests(), isoDay(new Date())]);
+    clientDirty = true;
+  });
+  $('client-new-ecrit').addEventListener('click', () => {
+    if (currentClient) openReport(currentClient as Client);
+  });
+
+  // L'import, les messages et le dossier ecrit : branches a leur premier montage
+  $('open-import').addEventListener('click', openImport);
+  binders.import = () => {
+    $('import-back').addEventListener('click', () => {
+      say('');
+      loadClients();
+    });
+    // Le navigateur propose alors un dossier entier, et non des fichiers
+    $<HTMLInputElement>('folders-input').webkitdirectory = true;
+    $('folders-choose').addEventListener('click', () => $<HTMLInputElement>('folders-input').click());
+    $<HTMLInputElement>('folders-input').addEventListener('change', (event) => {
+      const input = event.currentTarget as HTMLInputElement;
+      const files = [...(input.files ?? [])];
+      input.value = '';
+      if (files.length) readFolders(files);
+    });
+    $('folders-list').addEventListener('change', refreshFolderSummary);
+    $('folders-confirm').addEventListener('click', placeFolders);
+    $('folders-cancel').addEventListener('click', () => {
+      closeFolderPlan();
+      say('Rien n’a été rangé.');
+    });
+    $('import-choose').addEventListener('click', () => $<HTMLInputElement>('import-file').click());
+    $<HTMLInputElement>('import-file').addEventListener('change', (event) => {
+      const input = event.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = '';
+      if (file) readImportFile(file);
+    });
+    $('import-read-names').addEventListener('click', readImportNames);
+    $('import-table').addEventListener('click', downloadTable);
+    $('import-confirm').addEventListener('click', confirmImport);
+    $('import-cancel').addEventListener('click', () => {
+      importPlan = null;
+      $('import-plan').hidden = true;
+      say('Rien n’a été importé.');
+    });
+  };
+
+  $('tab-relances').addEventListener('click', () => {
+    if (!leaveClient()) return;
+    if (!views.editor.hidden && dirty && !confirm('Quitter sans enregistrer ce texte ?')) return;
+    dirty = false;
+    say('');
+    loadRelances();
+  });
+  $('tab-share').addEventListener('click', () => {
+    if (!leaveClient()) return;
+    if (!views.editor.hidden && dirty && !confirm('Quitter sans enregistrer ce texte ?')) return;
+    dirty = false;
+    say('');
+    show('share');
+  });
+  $('tab-messages').addEventListener('click', () => {
+    if (!leaveClient()) return;
+    if (!views.editor.hidden && dirty && !confirm('Quitter sans enregistrer ce texte ?')) return;
+    dirty = false;
+    mount('messages');
+    // Venue de l'onglet, Florie commence par tout son carnet
+    $<HTMLOptionElement>('message-group-choice').hidden = true;
+    if (groupSelect.value === 'choix') groupSelect.value = 'tous';
+    openMessages();
+  });
+  binders.messages = () => {
+    groupSelect = $<HTMLSelectElement>('message-group');
+    messageFields = {
+      model: $<HTMLSelectElement>('message-model'),
+      title: $<HTMLInputElement>('message-title'),
+      subject: $<HTMLInputElement>('message-subject'),
+      text: $<HTMLTextAreaElement>('message-text'),
+    };
+    groupSelect.addEventListener('change', renderRecipients);
+    $('message-recipients').addEventListener('change', refreshCount);
+    messageFields.model.addEventListener('change', () =>
+      fillMessageFields(messages.find((message) => message.id === messageFields.model.value) ?? null)
+    );
+    $('message-save').addEventListener('click', saveCurrentMessage);
+    $('message-new').addEventListener('click', newMessage);
+    $('message-delete').addEventListener('click', deleteCurrentMessage);
+    $('send-test').addEventListener('click', sendTest);
+    $('send-email').addEventListener('click', sendEmails);
+    $('send-whatsapp').addEventListener('click', prepareWhatsapp);
+  };
+
+  /**
+   * Copie un texte. Le presse-papiers moderne d'abord ; s'il est refuse
+   * (un navigateur ancien, une permission), l'ancienne copie par selection.
+   */
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const area = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+      area.style.position = 'fixed';
+      area.style.top = '0';
+      area.style.left = '0';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      area.setSelectionRange(0, text.length);
+      const copied = document.execCommand('copy');
+      area.remove();
+      return copied;
+    }
+  }
+
+  binders.share = () => {
+    for (const item of views.share.querySelectorAll<HTMLElement>('[data-share-url]')) {
+      const url = item.dataset.shareUrl ?? '';
+      const title = item.dataset.shareTitle ?? '';
+      // Sur le telephone, le bouton du systeme propose toutes ses applications
+      const native = item.querySelector<HTMLButtonElement>('[data-share-native]')!;
+      if (typeof navigator.share === 'function') {
+        native.hidden = false;
+        native.addEventListener('click', () => {
+          navigator.share({ title, text: title, url }).catch(() => {});
+        });
+      }
+      const copy = item.querySelector<HTMLButtonElement>('[data-share-copy]')!;
+      copy.addEventListener('click', async () => {
+        if (await copyText(url)) {
+          say(`Lien copié : ${url}. Tu peux le coller où tu veux.`);
+          // Le bouton le dit aussi : sur le telephone, le message du haut est loin
+          copy.textContent = 'Lien copié';
+          setTimeout(() => (copy.textContent = 'Copier le lien'), 2000);
+        } else {
+          say(`Le lien n'a pas pu être copié. Le voici : ${url}`, true);
+        }
+      });
+    }
+  };
+
+  binders.report = () => {
+    $('report-notes').addEventListener('input', () => {
+      reportDirty = true;
+      renderReport();
+    });
+    $('report-save').addEventListener('click', saveReport);
+    $('report-print').addEventListener('click', () => {
+      renderReport();
+      window.print();
+    });
+    $('report-model-save').addEventListener('click', saveModel);
+    $('report-back').addEventListener('click', () => {
+      if (!leaveClient() || !reportClient) return;
+      reportDirty = false;
+      openClient(reportClient.id);
+    });
+  };
 
   $('tab-articles').addEventListener('click', () => {
     if (!leaveClient()) return;
@@ -1643,6 +3460,14 @@ import { practitioner, site } from '../config';
     dirty = false;
     say('');
     loadList().catch((error) => say((error as Error).message, true));
+  });
+
+  $('tab-posts').addEventListener('click', () => {
+    if (!leaveClient()) return;
+    if (!views.editor.hidden && dirty && !confirm('Quitter sans enregistrer ce texte ?')) return;
+    dirty = false;
+    say('');
+    show('posts');
   });
 
   $('logout').addEventListener('click', async () => {
@@ -1689,13 +3514,18 @@ import { practitioner, site } from '../config';
   });
 
   window.addEventListener('beforeunload', (event) => {
-    if (dirty || clientDirty) event.preventDefault();
+    if (dirty || clientDirty || reportDirty || placing) event.preventDefault();
   });
 
-  // Écrire prend du temps : le serveur oublie une session inactive après une vingtaine de minutes.
+  // Écrire prend du temps : le serveur oublie une session inactive après une
+  // vingtaine de minutes. Un article, une fiche, un dossier écrit ou un message
+  // en cours la gardent ouverte.
   setInterval(() => {
-    if (!views.editor.hidden) api('session').catch(() => {});
+    if (writingView()) api('session').catch(() => {});
   }, 600000);
+
+  // Les selects deja dans la page : jamais celui du systeme.
+  enhanceSelects();
 
   // Au chargement : déjà connectée ou non ?
   api('session')

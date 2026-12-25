@@ -1,9 +1,10 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { z } from 'astro/zod';
 import { parse as parseYaml } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -153,6 +154,21 @@ class BackOffice {
     });
   }
 
+  /** Une page ouverte dans la session de Florie, sans suivre la redirection. */
+  open(path: string, cookie = this.cookie): Promise<{ status: number; location?: string; body: string }> {
+    return new Promise((resolve, reject) => {
+      const req = request({ host: 'localhost', port: this.port, path, headers: { Cookie: cookie } }, (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () =>
+          resolve({ status: res.statusCode ?? 0, location: res.headers.location, body: Buffer.concat(chunks).toString() })
+        );
+      });
+      req.on('error', reject);
+      req.end();
+    });
+  }
+
   async login(password = 'test') {
     const response = await this.call('POST', 'login', { password });
     if (response.data.csrf) this.csrf = response.data.csrf;
@@ -169,10 +185,21 @@ class BackOffice {
     return this.call(method, action, body, headers, 'clients.php');
   }
 
+  invitations(method: string, action: string, body?: object, headers: Record<string, string> = {}) {
+    return this.call(method, action, body, headers, 'invitations.php');
+  }
+
+  /** Les e-mails « envoyes » par le serveur d'essai, du plus ancien au plus recent. */
+  mails(): string[] {
+    const log = join(this.dir, 'nd-bilans-mails.txt');
+    return existsSync(log) ? readFileSync(log, 'utf-8').split('\n---\n').filter(Boolean) : [];
+  }
+
   /** Envoie un fichier comme le formulaire de l'admin : en multipart, avec le jeton. */
-  upload(client: string, name: string, content: Buffer, headers: Record<string, string> = {}): Promise<Response> {
+  upload(client: string, name: string, content: Buffer, headers: Record<string, string> = {}, unique = false): Promise<Response> {
     const boundary = `----nd${Date.now()}`;
     const body = Buffer.concat([
+      Buffer.from(unique ? `--${boundary}\r\nContent-Disposition: form-data; name="unique"\r\n\r\n1\r\n` : ''),
       Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="client"\r\n\r\n${client}\r\n`),
       Buffer.from(
         `--${boundary}\r\nContent-Disposition: form-data; name="document"; filename="${name}"\r\nContent-Type: application/octet-stream\r\n\r\n`
@@ -1057,12 +1084,15 @@ describe('la mise en ligne', () => {
     expect(example).toContain("'password_hash' => 'A_DEMANDER_A_FIDIA'");
     expect(example).toContain("'github_token' => 'A_DEMANDER_A_FIDIA'");
     expect(example).toContain("'github_repo' => 'Fidia-e/NATUREETDIETETIQUE'");
+    expect(example).toContain("'lespot_membre_id' => 'A_DEMANDER_A_FIDIA'");
+    expect(example).toContain("'lespot_site_id' => 'A_DEMANDER_A_FIDIA'");
+    expect(example).toContain("'lespot_site_secret' => 'A_DEMANDER_A_FIDIA'");
   });
 
   it('interdit de lire la configuration depuis un navigateur', () => {
     // La cle des bilans du quiz est protegee de la meme facon [2026-12-01]
     expect(read('dist/.htaccess')).toMatch(
-      /<FilesMatch "\^\(config\\\.php\|config-exemple\\\.php\|bilans-cle\\\.php\|coffre\\\.php\)\$">\s*Require all denied/
+      /<FilesMatch "\^\(config\\\.php\|config-exemple\\\.php\|bilans-cle\\\.php\|coffre\\\.php\|fiches\\\.php\)\$">\s*Require all denied/
     );
   });
 
@@ -1106,7 +1136,7 @@ describe('la mise en ligne', () => {
   });
 
   it('n’emploie jamais de tiret cadratin dans ce qui part sur le serveur', () => {
-    for (const path of ['public/api/blog.php', 'public/api/config-exemple.php', 'public/.htaccess', 'tools/local-server.php', 'src/pages/admin.astro', 'src/lib/article-rules.ts']) {
+    for (const path of ['public/api/blog.php', 'public/api/zina.php', 'public/api/clients.php', 'public/api/fiches.php', 'public/api/invitations.php', 'public/api/desinscription.php', 'src/lib/client-records.ts', 'src/lib/client-import.ts', 'src/lib/written-report.ts', 'public/api/config-exemple.php', 'public/.htaccess', 'tools/local-server.php', 'src/pages/admin.astro', 'src/lib/article-rules.ts']) {
       expect(read(path).includes(EM_DASH), path).toBe(false);
     }
   });
@@ -1436,9 +1466,12 @@ describe('les dossiers clients', () => {
   });
 
   it('partage la cle des bilans, et interdit d\u2019ouvrir le coffre depuis un navigateur', async () => {
-    expect(readFileSync(join(ROOT, 'public/api/clients.php'), 'utf-8')).toContain("require __DIR__ . '/coffre.php';");
+    // Les dossiers passent par fiches.php, qui inclut le coffre une seule fois
+    expect(readFileSync(join(ROOT, 'public/api/clients.php'), 'utf-8')).toContain("require_once __DIR__ . '/fiches.php';");
+    expect(readFileSync(join(ROOT, 'public/api/fiches.php'), 'utf-8')).toContain("require_once __DIR__ . '/coffre.php';");
     expect(readFileSync(join(ROOT, 'public/api/bilans.php'), 'utf-8')).toContain("require __DIR__ . '/coffre.php';");
     expect((await bo.page('/api/coffre.php')).status).toBe(404);
+    expect((await bo.page('/api/fiches.php')).status).toBe(404);
   });
 });
 
@@ -1448,5 +1481,567 @@ describe('la suite elle-meme', () => {
 
     expect(written.length).toBeGreaterThan(repositoryFiles.length);
     expect(readdirSync(join(ROOT, 'src/content/blog'))).toEqual(repositoryFiles);
+  });
+});
+
+/*
+ * « Créer un post avec Zina » [Fidia, 2026-12-08] : le bouton ouvre Zina,
+ * dans le compte de Florie au Spot, avec un jeton signe au moment du clic.
+ * Le serveur d'essai porte une connexion de site factice (tools/local-config.php).
+ */
+describe('le bouton Zina', () => {
+  const OPEN = '/api/zina.php?action=ouvrir';
+  const SECRET = 'secret-essai-local';
+
+  /** Le jeton de l'adresse de redirection, verifie et decode. */
+  const tokenOf = (location: string) => {
+    const match = location.match(/\/faux-spot\/connexion-site\?jeton=([^&]+)$/);
+    expect(match, location).not.toBeNull();
+    const [head, body, signature] = decodeURIComponent(match![1]).split('.');
+    const expected = createHmac('sha256', SECRET).update(`${head}.${body}`).digest('base64url');
+    return {
+      signed: signature === expected,
+      head: JSON.parse(Buffer.from(head, 'base64url').toString()),
+      claims: JSON.parse(Buffer.from(body, 'base64url').toString()),
+    };
+  };
+
+  it('renvoie a la connexion quand Florie n’est pas connectee', async () => {
+    const response = await bo.open(OPEN, '');
+    expect(response.status).toBe(303);
+    expect(response.location).toBe('/admin/');
+  });
+
+  it('ouvre Zina avec un jeton signe, a usage unique, valable deux minutes', async () => {
+    const response = await bo.open(OPEN);
+    expect(response.status).toBe(303);
+
+    const { signed, head, claims } = tokenOf(response.location!);
+    expect(signed).toBe(true);
+    expect(head).toEqual({ alg: 'HS256', typ: 'JWT' });
+    expect(claims.sub).toBe('membre-essai');
+    expect(claims.site).toBe('site_essai');
+    expect(claims.exp - claims.iat).toBe(120);
+    expect(Math.abs(claims.iat - Date.now() / 1000)).toBeLessThan(10);
+    expect(claims.jti).toMatch(/^[0-9a-f]{32}$/);
+    // Rien d'autre ne part au Spot : ni nom, ni donnee de cliente
+    expect(Object.keys(claims).sort()).toEqual(['exp', 'iat', 'jti', 'site', 'sub']);
+  });
+
+  it('signe un nouveau jeton a chaque clic', async () => {
+    const first = tokenOf((await bo.open(OPEN)).location!).claims.jti;
+    const second = tokenOf((await bo.open(OPEN)).location!).claims.jti;
+    expect(first).not.toBe(second);
+  });
+
+  it('ne connait aucune autre adresse', async () => {
+    expect((await bo.open('/api/zina.php')).status).toBe(404);
+    expect((await bo.open('/api/zina.php?action=jeton')).status).toBe(404);
+  });
+
+  it('previent Fidia tant que la connexion de site n’est pas posee', async () => {
+    const config = join(mkdtempSync(join(tmpdir(), 'nd-sans-spot-')), 'config.php');
+    writeFileSync(
+      config,
+      `<?php $c = require '${join(ROOT, 'tools/local-config.php')}'; $c['lespot_site_secret'] = 'A_DEMANDER_A_FIDIA'; return $c;`
+    );
+    const unset = new BackOffice();
+    await unset.start(config);
+    try {
+      await unset.login();
+      const response = await unset.open(OPEN);
+      expect(response.status).toBe(503);
+      expect(response.location).toBeUndefined();
+      expect(response.body).toContain('Préviens Fidia');
+    } finally {
+      unset.stop();
+      rmSync(dirname(config), { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it('met le bouton dans l’espace de Florie, sans aucun secret dans la page', () => {
+    const admin = readFileSync(join(DIST, 'admin/index.html'), 'utf-8');
+    expect(admin).toMatch(/<a[^>]+href="\/api\/zina\.php\?action=ouvrir"[^>]+target="_blank"[^>]*>\s*Créer un post avec Zina/);
+    expect(admin).not.toMatch(/lespot_site_secret|LESPOT_SITE_SECRET|secret-essai-local/);
+    expect(existsSync(join(DIST, 'api/zina.php'))).toBe(true);
+  });
+});
+
+/*
+ * La proposition du 2026-12-05 acceptee par Florie : tous ses clients
+ * reunis, sa liste a relancer, ses invitations et son dossier ecrit. Tout
+ * passe par le vrai PHP du serveur d'essai, chiffre dans le coffre.
+ */
+describe('le suivi dans la fiche', () => {
+  it('garde le debut du suivi, le dernier contact, l’abonnement et les BalanceTests', async () => {
+    const { status, data } = await bo.clients('POST', 'save', {
+      nom: 'Suivi Complet',
+      prenom: 'Sam',
+      clienteDepuis: '2022-03-01',
+      dernierContact: '2026-11-02',
+      abonnement: 'arrete',
+      abonnementArret: '2026-09-30',
+      tests: ['2026-06-01', '2022-03-01', '2026-06-01', 'pas une date', '2026-02-30'],
+    });
+    expect(status).toBe(200);
+    expect(data.client).toMatchObject({
+      prenom: 'Sam',
+      clienteDepuis: '2022-03-01',
+      dernierContact: '2026-11-02',
+      abonnement: 'arrete',
+      abonnementArret: '2026-09-30',
+      tests: ['2022-03-01', '2026-06-01'],
+      relances: [],
+      ecrits: [],
+      desinscrit: '',
+    });
+
+    const listed = (await bo.clients('GET', 'list')).data.clients.find((client: { id: string }) => client.id === data.client.id);
+    expect(listed).toMatchObject({ abonnement: 'arrete', tests: ['2022-03-01', '2026-06-01'], relances: [] });
+    expect(listed.notes).toBeUndefined();
+  });
+
+  it('oublie la date d’arret d’un abonnement qui n’est pas arrete, et une valeur inconnue', async () => {
+    const { data } = await bo.clients('POST', 'save', {
+      nom: 'Suivi Incohérent',
+      abonnement: 'peut-être',
+      abonnementArret: '2026-09-30',
+      dernierContact: '30.09.2026',
+    });
+    expect(data.client).toMatchObject({ abonnement: '', abonnementArret: '', dernierContact: '' });
+  });
+
+  it('coche et decoche « ne plus lui envoyer d’e-mails », en gardant la date de la demande', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Suivi Désinscrit', desinscrit: true });
+    const day = data.client.desinscrit;
+    expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const again = await bo.clients('POST', 'save', { id: data.client.id, nom: 'Suivi Désinscrit', desinscrit: true });
+    expect(again.data.client.desinscrit).toBe(day);
+    const off = await bo.clients('POST', 'save', { id: data.client.id, nom: 'Suivi Désinscrit', desinscrit: false });
+    expect(off.data.client.desinscrit).toBe('');
+  });
+});
+
+describe('tous les clients reunis : l’import', () => {
+  it('cree les fiches nouvelles, marquees comme importees', async () => {
+    const { status, data } = await bo.clients('POST', 'import', {
+      rows: [
+        { nom: 'Import Neuve', email: 'IMPORT.NEUVE@example.ch', tests: ['2024-01-01'], abonnement: 'en-cours' },
+        { nom: 'Import Adresse Fausse', email: 'pas une adresse' },
+        { nom: '   ' },
+      ],
+    });
+    expect(status).toBe(200);
+    expect(data).toEqual({ crees: 2, completes: 0 });
+    const list = (await bo.clients('GET', 'list')).data.clients;
+    const created = list.find((client: { nom: string }) => client.nom === 'Import Neuve');
+    expect(created).toMatchObject({ origine: 'import', email: 'import.neuve@example.ch', abonnement: 'en-cours', tests: ['2024-01-01'] });
+    expect(list.find((client: { nom: string }) => client.nom === 'Import Adresse Fausse').email).toBe('');
+  });
+
+  it('complete une fiche existante sans rien effacer de ce que Florie a ecrit', async () => {
+    const { data } = await bo.clients('POST', 'save', {
+      nom: 'Import Existante',
+      telephone: '079 000 00 01',
+      notes: 'Mes notes à moi.',
+      clienteDepuis: '2023-05-01',
+      dernierContact: '2025-01-01',
+      abonnement: 'en-cours',
+      tests: ['2024-01-01'],
+    });
+    const id = data.client.id;
+    const imported = await bo.clients('POST', 'import', {
+      rows: [
+        {
+          id,
+          nom: 'Autre Nom',
+          telephone: '021 999 99 99',
+          email: 'existante@example.ch',
+          notes: 'Note de l’import.',
+          clienteDepuis: '2021-02-01',
+          dernierContact: '2024-01-01',
+          abonnement: 'arrete',
+          tests: ['2024-06-01', '2024-01-01'],
+        },
+        // La meme ligne une seconde fois : la note ne se double pas
+        { id, nom: 'Autre Nom', notes: 'Note de l’import.' },
+      ],
+    });
+    expect(imported.data).toEqual({ crees: 0, completes: 2 });
+    const fiche = (await bo.clients('GET', `get&id=${id}`)).data.client;
+    expect(fiche).toMatchObject({
+      nom: 'Import Existante',
+      telephone: '079 000 00 01',
+      email: 'existante@example.ch',
+      notes: 'Mes notes à moi.\n\nNote de l’import.',
+      clienteDepuis: '2021-02-01',
+      dernierContact: '2025-01-01',
+      abonnement: 'en-cours',
+      tests: ['2024-01-01', '2024-06-01'],
+      origine: '',
+    });
+  });
+
+  it('ne recree pas une fiche supprimee entre-temps, et refuse un trop gros paquet', async () => {
+    const ghost = await bo.clients('POST', 'import', { rows: [{ id: '20260101-000000-000000abcdef', nom: 'Fantôme' }] });
+    expect(ghost.data).toEqual({ crees: 0, completes: 0 });
+    const rows = Array.from({ length: 201 }, (_, index) => ({ nom: `Trop ${index}` }));
+    expect((await bo.clients('POST', 'import', { rows })).status).toBe(400);
+  });
+
+  it('ne s’ouvre qu’a Florie connectee', async () => {
+    expect((await bo.clients('POST', 'import', { rows: [] }, { Cookie: '' })).status).toBe(401);
+    expect((await bo.clients('POST', 'import', { rows: [] }, { 'X-CSRF-Token': 'faux' })).status).toBe(403);
+  });
+});
+
+/**
+ * Les dossiers Dropbox places d'un coup, avec leurs documents [Fidia, 2026-12-22].
+ */
+describe('les dossiers Dropbox', () => {
+  // Une archive minimale, stockee sans compression : ce que contient tout .docx
+  const zipEntry = (name: string) => {
+    const header = Buffer.alloc(30);
+    header.write('PK\x03\x04', 0, 'latin1');
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(name.length, 26);
+    return Buffer.concat([header, Buffer.from(name)]);
+  };
+  const DOCX = Buffer.concat(['[Content_Types].xml', '_rels/.rels', 'word/document.xml'].map(zipEntry));
+
+  it('ne double pas un document deja range, meme sous un autre nom', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Dropbox Reprise' });
+    const id = data.client.id;
+    expect((await bo.upload(id, 'test.pdf', PDF, {}, true)).status).toBe(201);
+    const again = await bo.upload(id, '2024 - test.pdf', PDF, {}, true);
+    expect(again.status).toBe(200);
+    expect(again.data.doublon).toBe(true);
+    expect(again.data.client.documents).toHaveLength(1);
+    // Un contenu different de meme taille est bien un autre document
+    const other = Buffer.from(PDF);
+    other[other.length - 1] ^= 1;
+    expect((await bo.upload(id, 'test.pdf', other, {}, true)).data.client.documents).toHaveLength(2);
+    // A la main, Florie ajoute ce qu'elle veut
+    expect((await bo.upload(id, 'test.pdf', PDF)).data.client.documents).toHaveLength(3);
+  });
+
+  it('accepte un document Word, le rend intact et en telechargement', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Dropbox Word' });
+    const id = data.client.id;
+    const uploaded = await bo.upload(id, 'Dossier.docx', DOCX);
+    expect(uploaded.status).toBe(201);
+    const document = uploaded.data.client.documents[0];
+    expect(document.type).toBe('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    const file = await bo.download(`/api/clients.php?action=document&client=${id}&doc=${document.id}`);
+    expect(file.body.equals(DOCX)).toBe(true);
+    expect(file.type).toContain('wordprocessingml');
+  });
+
+  it('refuse une archive quelconque, meme nommee .docx', async () => {
+    const { data } = await bo.clients('POST', 'save', { nom: 'Dropbox Archive' });
+    expect((await bo.upload(data.client.id, 'faux.docx', zipEntry('virus.exe'))).status).toBe(415);
+  });
+});
+
+/** « rattacher certains clients entre eux car ils peuvent se parrainer » [Fidia, 2026-12-22]. */
+describe('les parrainages', () => {
+  const create = async (nom: string, parrain = '') =>
+    (await bo.clients('POST', 'save', { nom, parrain })).data.client;
+
+  it('rattache une personne a une autre, dans la fiche et dans la liste', async () => {
+    const sponsor = await create('Parrain Un');
+    const sponsored = await create('Filleul Un', sponsor.id);
+    expect(sponsored.parrain).toBe(sponsor.id);
+    const list = (await bo.clients('GET', 'list')).data.clients;
+    expect(list.find((client: { id: string }) => client.id === sponsored.id).parrain).toBe(sponsor.id);
+    expect(sponsor.parrain).toBe('');
+
+    // Un enregistrement qui n'en parle pas n'y touche pas ; « Personne » l'enleve
+    const kept = await bo.clients('POST', 'save', { id: sponsored.id, nom: 'Filleul Un' });
+    expect(kept.data.client.parrain).toBe(sponsor.id);
+    const removed = await bo.clients('POST', 'save', { id: sponsored.id, nom: 'Filleul Un', parrain: '' });
+    expect(removed.data.client.parrain).toBe('');
+  });
+
+  it('refuse de tourner en rond, ou un parrain qui n’existe pas', async () => {
+    const a = await create('Chaîne A');
+    const b = await create('Chaîne B', a.id);
+    const c = await create('Chaîne C', b.id);
+    expect((await bo.clients('POST', 'save', { id: a.id, nom: 'Chaîne A', parrain: a.id })).status).toBe(400);
+    expect((await bo.clients('POST', 'save', { id: a.id, nom: 'Chaîne A', parrain: c.id })).status).toBe(400);
+    expect((await bo.clients('POST', 'save', { nom: 'Chaîne D', parrain: '../../config' })).status).toBe(404);
+    const names = (await bo.clients('GET', 'list')).data.clients.map((client: { nom: string }) => client.nom);
+    expect(names).not.toContain('Chaîne D');
+  });
+
+  it('garde les filleuls quand la fiche du parrain est supprimee', async () => {
+    const sponsor = await create('Parrain Supprimé');
+    const sponsored = await create('Filleul Restant', sponsor.id);
+    expect((await bo.clients('POST', 'delete', { id: sponsor.id })).status).toBe(200);
+    expect((await bo.clients('GET', `get&id=${sponsored.id}`)).data.client).toMatchObject({ nom: 'Filleul Restant', parrain: '' });
+  });
+});
+
+describe('le dossier ecrit', () => {
+  it('garde le modele de Florie, chiffre', async () => {
+    expect((await bo.clients('POST', 'save-modele', { modele: 'Chère {prénom},\n\n{notes}' })).status).toBe(200);
+    expect((await bo.clients('GET', 'modele')).data.modele).toBe('Chère {prénom},\n\n{notes}');
+    const raw = readFileSync(join(bo.bilansDir, 'modele-dossier.bin')).toString('latin1');
+    expect(raw).not.toContain('Chère');
+  });
+
+  it('garde chaque dossier ecrit dans la fiche, le modifie et le supprime', async () => {
+    const id = (await bo.clients('POST', 'save', { nom: 'Écrit Exemple' })).data.client.id;
+    expect((await bo.clients('POST', 'save-ecrit', { client: id, notes: '  ' })).status).toBe(400);
+
+    const saved = await bo.clients('POST', 'save-ecrit', { client: id, notes: 'Oméga-3 bas.', texte: 'Chère Écrit,\n\nOméga-3 bas.' });
+    expect(saved.status).toBe(200);
+    const ecrit = saved.data.ecrit;
+    expect(saved.data.client.ecrits).toEqual([ecrit]);
+    expect(readFileSync(join(bo.bilansDir, 'clients', id, 'fiche.bin')).toString('latin1')).not.toContain('Oméga');
+
+    const edited = await bo.clients('POST', 'save-ecrit', { client: id, id: ecrit.id, notes: 'Oméga-3 corrigé.', texte: 'x' });
+    expect(edited.data.client.ecrits).toHaveLength(1);
+    expect(edited.data.client.ecrits[0].notes).toBe('Oméga-3 corrigé.');
+
+    const removed = await bo.clients('POST', 'delete-ecrit', { client: id, id: ecrit.id });
+    expect(removed.data.client.ecrits).toEqual([]);
+    expect((await bo.clients('POST', 'delete-ecrit', { client: id, id: ecrit.id })).status).toBe(404);
+  });
+});
+
+describe('les invitations', () => {
+  it('envoie depuis l’adresse de Florie, celle du site', () => {
+    expect(readFileSync(join(ROOT, 'public/api/invitations.php'), 'utf-8')).toContain(`const SENDER_EMAIL = '${contact.email}';`);
+  });
+
+  it('propose les trois messages de la proposition, sans texte ecrit a la place de Florie', async () => {
+    const { data } = await bo.invitations('GET', 'messages');
+    expect(data.messages.map((message: { titre: string }) => message.titre)).toEqual([
+      'Invitation à une conférence sur les produits',
+      'Une vidéo',
+      'Proposition d’un nouveau test',
+    ]);
+    for (const message of data.messages) {
+      expect(message.objet).toBe('');
+      expect(message.texte).toBe('');
+    }
+  });
+
+  it('enregistre les messages de Florie, chiffres', async () => {
+    const messages = [{ id: '', titre: 'Conférence de janvier', objet: 'Une soirée\nsur les oméga-3', texte: 'Bonjour {prénom},' }];
+    const saved = await bo.invitations('POST', 'save-messages', { messages });
+    expect(saved.data.messages[0]).toMatchObject({ titre: 'Conférence de janvier', objet: 'Une soirée sur les oméga-3' });
+    expect((await bo.invitations('GET', 'messages')).data.messages).toEqual(saved.data.messages);
+    expect(readFileSync(join(bo.bilansDir, 'messages.bin')).toString('latin1')).not.toContain('Conférence');
+    expect((await bo.invitations('POST', 'save-messages', { messages: [{ titre: ' ' }] })).status).toBe(400);
+  });
+
+  it('envoie un e-mail a chacun, personnalise, avec son lien pour se desinscrire', async () => {
+    const marie = (await bo.clients('POST', 'save', { nom: 'Marie Envoi', email: 'marie.envoi@example.ch', tests: ['2025-01-01'] })).data.client.id;
+    const sans = (await bo.clients('POST', 'save', { nom: 'Sans Adresse' })).data.client.id;
+    const partie = (await bo.clients('POST', 'save', { nom: 'Partie Envoi', email: 'partie@example.ch', desinscrit: true })).data.client.id;
+    const before = bo.mails().length;
+
+    const { status, data } = await bo.invitations('POST', 'envoyer', {
+      ids: [marie, sans, partie],
+      objet: 'Pour toi, {prénom}',
+      texte: 'Bonjour {prénom},\n\nÀ bientôt.',
+      motif: 'controle',
+    });
+    expect(status).toBe(200);
+    expect(data.envoyes).toEqual([marie]);
+    expect(data.ignores).toEqual([
+      { id: sans, nom: 'Sans Adresse', raison: 'pas d’adresse e-mail' },
+      { id: partie, nom: 'Partie Envoi', raison: 'ne veut plus recevoir tes e-mails' },
+    ]);
+
+    const mails = bo.mails().slice(before);
+    expect(mails).toHaveLength(1);
+    const [mail] = mails;
+    expect(mail).toContain('À : marie.envoi@example.ch');
+    expect(mail).toContain('Objet : Pour toi, Marie');
+    expect(mail).toContain(`From: "Florie d'Eternod" <${contact.email}>`);
+    expect(mail).toContain(`Reply-To: ${contact.email}`);
+    expect(mail).toContain('Bonjour Marie,\n\nÀ bientôt.');
+    expect(mail).toContain('Pour ne plus recevoir mes e-mails : http://localhost:');
+    expect(mail).toMatch(/List-Unsubscribe: <http:\/\/localhost:\d+\/api\/desinscription\.php\?c=[^>]+>/);
+    expect(mail).toContain('List-Unsubscribe-Post: List-Unsubscribe=One-Click');
+    // Personne d'autre n'apparait dans l'e-mail de Marie
+    expect(mail).not.toContain('partie@example.ch');
+
+    // L'envoi sort Marie de sa liste : la relance est notee dans sa fiche
+    const fiche = (await bo.clients('GET', `get&id=${marie}`)).data.client;
+    expect(fiche.relances).toEqual([{ date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), motif: 'controle', canal: 'email' }]);
+  });
+
+  it('n’ouvre pas d’autre en-tete par l’objet', async () => {
+    const id = (await bo.clients('POST', 'save', { nom: 'Objet Piégé', email: 'objet@example.ch' })).data.client.id;
+    const before = bo.mails().length;
+    await bo.invitations('POST', 'envoyer', { ids: [id], objet: 'Salut\r\nBcc: espion@example.com', texte: 'Bonjour' });
+    const [mail] = bo.mails().slice(before);
+    // Le retour chariot tombe au nettoyage, le saut de ligne devient une espace
+    expect(mail).toContain('Objet : Salut Bcc: espion@example.com');
+    expect(mail).not.toMatch(/^Bcc:/m);
+  });
+
+  it('refuse un envoi sans objet, sans texte, ou trop gros d’un coup', async () => {
+    const id = (await bo.clients('POST', 'save', { nom: 'Refus Envoi', email: 'refus@example.ch' })).data.client.id;
+    expect((await bo.invitations('POST', 'envoyer', { ids: [id], objet: '', texte: 'x' })).status).toBe(400);
+    expect((await bo.invitations('POST', 'envoyer', { ids: [id], objet: 'x', texte: ' ' })).status).toBe(400);
+    const many = Array.from({ length: 26 }, () => id);
+    expect((await bo.invitations('POST', 'envoyer', { ids: many, objet: 'x', texte: 'x' })).status).toBe(400);
+  });
+
+  it('envoie d’abord un essai a Florie seulement', async () => {
+    const before = bo.mails().length;
+    const { data } = await bo.invitations('POST', 'essai', { objet: 'Pour toi, {prénom}', texte: 'Bonjour {prénom},' });
+    expect(data.envoye).toBe('florie@example.test');
+    const mails = bo.mails().slice(before);
+    expect(mails).toHaveLength(1);
+    expect(mails[0]).toContain('Objet : [Essai] Pour toi, Florie');
+    expect(mails[0]).toContain('Bonjour Florie,');
+    expect(mails[0]).not.toContain('List-Unsubscribe');
+  });
+
+  it('garde la trace d’un message ouvert dans WhatsApp', async () => {
+    const id = (await bo.clients('POST', 'save', { nom: 'Whats App', telephone: '079 000 00 02', abonnement: 'arrete' })).data.client.id;
+    const { data } = await bo.invitations('POST', 'whatsapp', { id, motif: 'abonnement' });
+    expect(data.client.relances).toEqual([{ date: expect.any(String), motif: 'abonnement', canal: 'whatsapp' }]);
+    expect((await bo.invitations('POST', 'whatsapp', { id: '../x', motif: 'abonnement' })).status).toBe(404);
+  });
+
+  it('ne s’ouvre qu’a Florie connectee', async () => {
+    expect((await bo.invitations('GET', 'messages', undefined, { Cookie: '' })).status).toBe(401);
+    expect((await bo.invitations('POST', 'envoyer', { ids: [] }, { Cookie: '' })).status).toBe(401);
+    expect((await bo.invitations('POST', 'essai', {}, { 'X-CSRF-Token': 'faux' })).status).toBe(403);
+  });
+});
+
+describe('le lien de desinscription', () => {
+  async function linkFor(nom: string) {
+    const id = (await bo.clients('POST', 'save', { nom, email: `${id8()}@example.ch` })).data.client.id;
+    const before = bo.mails().length;
+    await bo.invitations('POST', 'envoyer', { ids: [id], objet: 'Bonjour', texte: 'Bonjour' });
+    const mail = bo.mails().slice(before)[0];
+    const path = mail.match(/http:\/\/localhost:\d+(\/api\/desinscription\.php\?c=[^&\s]+&t=[0-9a-f]{32})/)![1];
+    return { id, path };
+  }
+  let counter = 0;
+  const id8 = () => `personne${(counter += 1)}`;
+
+  it('demande confirmation avant de desinscrire, sans montrer de nom', async () => {
+    const { id, path } = await linkFor('Lien Prudent');
+    const page = await bo.page(path);
+    expect(page.status).toBe(200);
+    expect(page.body).toContain('Me désinscrire');
+    expect(page.body).toContain('noindex');
+    expect(page.body).not.toContain('Prudent');
+    // Ouvrir le lien ne suffit pas : un antivirus de messagerie l'ouvre aussi
+    expect((await bo.clients('GET', `get&id=${id}`)).data.client.desinscrit).toBe('');
+  });
+
+  it('desinscrit au bouton, et l’envoi suivant la laisse de cote', async () => {
+    const { id, path } = await linkFor('Lien Bouton');
+    expect((await bo.postForm(path, {})).status).toBe(200);
+    expect((await bo.clients('GET', `get&id=${id}`)).data.client.desinscrit).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const again = await bo.invitations('POST', 'envoyer', { ids: [id], objet: 'Encore', texte: 'Encore' });
+    expect(again.data.envoyes).toEqual([]);
+    expect((await bo.page(path)).body).toContain('vous ne recevrez plus mes e-mails');
+  });
+
+  it('accepte le bouton « Se désabonner » des messageries, en un clic', async () => {
+    const { id, path } = await linkFor('Lien Un Clic');
+    expect((await bo.postForm(path, { 'List-Unsubscribe': 'One-Click' })).status).toBe(200);
+    expect((await bo.clients('GET', `get&id=${id}`)).data.client.desinscrit).not.toBe('');
+  });
+
+  it('refuse un lien dont la signature ne correspond pas', async () => {
+    const { id, path } = await linkFor('Lien Falsifié');
+    const forged = path.replace(/t=[0-9a-f]{32}/, `t=${'0'.repeat(32)}`);
+    expect((await bo.page(forged)).status).toBe(404);
+    expect((await bo.postForm(forged, {})).status).toBe(404);
+    expect((await bo.page('/api/desinscription.php?c=../config&t=x')).status).toBe(404);
+    expect((await bo.clients('GET', `get&id=${id}`)).data.client.desinscrit).toBe('');
+  });
+});
+
+describe('l’espace de Florie', () => {
+  const admin = () => readFileSync(join(DIST, 'admin/index.html'), 'utf-8');
+
+  it('a ses deux nouvelles rubriques, a cote des anciennes', () => {
+    const tabs = [...admin().matchAll(/<button class="admin-tab"[^>]*>([^<]+)</g)].map((match) => match[1]);
+    expect(tabs).toEqual(['Demandes reçues', 'Mes clients', 'À relancer', 'Mes messages', 'À partager', 'Mes articles', 'Mes posts']);
+  });
+
+  it('imprime le dossier ecrit avec les coordonnees du site, et rien d’autre de la page', () => {
+    const page = admin();
+    expect(page).toContain('id="report-doc"');
+    expect(page).toContain(contact.email);
+    const css = [...page.matchAll(/href="(\/_astro\/[^"]+\.css)"/g)]
+      .map((match) => readFileSync(join(DIST, match[1]), 'utf-8'))
+      .join('');
+    expect(css.replace(/\s+/g, '')).toMatch(
+      /@mediaprint\{body\*\{visibility:hidden;?\}#report-doc,#report-doc\*\{visibility:visible;?\}/
+    );
+  });
+
+  it('ne monte les vues rarement ouvertes qu’a leur premiere ouverture', () => {
+    const page = admin();
+    for (const view of ['import-view', 'messages-view', 'share-view', 'report-view']) {
+      expect(page, view).toMatch(new RegExp(`<section id="${view}" hidden><template>`));
+    }
+  });
+
+  it('donne ses funnels a partager, Zinzino, Sonatec et le bilan', () => {
+    // [Fidia, 2026-12-21] : « qu'elle puisse y avoir accès et les faire diffuser »
+    const page = admin();
+    const view = page.slice(page.indexOf('<section id="share-view"'), page.indexOf('</section>', page.indexOf('<section id="share-view"')));
+    for (const path of ['/le-chiffre/', '/eau-structuree/', '/bilan/']) {
+      // La page existe vraiment, et son lien part tel quel, sur le bon domaine
+      expect(existsSync(join(DIST, path, 'index.html')), path).toBe(true);
+      expect(view, path).toContain(`data-share-url="https://natureetdietetique.com${path}"`);
+      expect(view, path).toContain(`https://wa.me/?text=`);
+      expect(view, path).toContain(encodeURIComponent(`https://natureetdietetique.com${path}`));
+      expect(view, path).toMatch(new RegExp(`href="${path}" target="_blank"`));
+    }
+    expect(view).toContain('Zinzino, le BalanceTest');
+    expect(view).toContain('Sonatec');
+    expect(view).toMatch(/data-share-copy/);
+    // Le partage du telephone n'apparait que la ou il existe
+    expect(view).toMatch(/data-share-native hidden/);
+  });
+
+  it('accompagne chaque lien du titre de sa page, et de rien d autre', () => {
+    const page = admin();
+    for (const [path, title] of [
+      ['le-chiffre', 'Le chiffre le plus important de votre santé'],
+      ['eau-structuree', "L'eau structurée selon Sonatec"],
+      ['bilan', 'Bilan offert : faites le point en 3 minutes'],
+    ]) {
+      expect(page).toContain(`https://wa.me/?text=${encodeURIComponent(`${title} : https://natureetdietetique.com/${path}/`)}`);
+    }
+  });
+
+  it('cherche un nom, un e-mail ou un numero, et compte les dossiers', () => {
+    const page = admin();
+    expect(page).toContain('Chercher un nom, un e-mail ou un numéro');
+    expect(page).toMatch(/id="clients-count" aria-live="polite"/);
+  });
+
+  it('garde la session ouverte et le texte intact dans chaque vue ou elle ecrit', () => {
+    // Une fiche, un dossier ecrit ou un message prennent du temps, comme un
+    // article : la reconnexion doit ramener a la vue quittee, pas a la liste.
+    const source = readFileSync(join(ROOT, 'src/pages/admin.astro'), 'utf-8');
+    expect(source).toContain("const WRITING_VIEWS = ['editor', 'client', 'report', 'messages'] as const;");
+    expect(source).toMatch(/setInterval\(\(\) => \{\s*if \(writingView\(\)\)/);
+    expect(source).not.toContain('resumeEditor');
+  });
+
+  it('sert les nouveaux scripts, et garde la bibliotheque des fiches fermee', async () => {
+    for (const script of ['invitations.php', 'desinscription.php', 'fiches.php']) {
+      expect(existsSync(join(DIST, 'api', script)), script).toBe(true);
+    }
+    expect((await bo.page('/api/invitations.php?action=messages')).status).toBe(401);
   });
 });

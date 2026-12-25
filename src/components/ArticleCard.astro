@@ -25,88 +25,67 @@ const { cover, coverAlt } = post.data;
       />
     )
   }
-  <div class="article-card__meta">
-    <span class="article-card__category">{post.data.category}</span>
-    <span>{readingTime(post)} min de lecture</span>
+  <div>
+    <h3 class="article-card__title">
+      <a href={`/blog/${post.id}/`}>{frenchSpacing(post.data.title)}</a>
+    </h3>
+    <p class="article-card__excerpt">{frenchSpacing(post.data.description)}</p>
+    <p class="article-card__meta">
+      {post.data.category}, <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>,{' '}
+      {readingTime(post)}&nbsp;min de lecture
+    </p>
   </div>
-  <h3 class="article-card__title">
-    <a href={`/blog/${post.id}/`}>{frenchSpacing(post.data.title)}</a>
-  </h3>
-  <p class="article-card__excerpt">{frenchSpacing(post.data.description)}</p>
-  <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
 </article>
 
 <style>
+  /* Une ligne de liste, pas une carte : le titre porte, le reste suit */
   .article-card {
+    position: relative;
     display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-md);
-    box-shadow: var(--shadow-sm);
-    transition: transform var(--transition), box-shadow var(--transition);
+    flex-wrap: wrap;
+    gap: var(--space-md) var(--space-lg);
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
   }
 
-  .article-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-md);
+  .article-card > div {
+    flex: 1 1 20rem;
   }
 
   .article-card__cover {
-    width: calc(100% + 2 * var(--space-md));
-    max-width: none;
+    flex: 0 1 15rem;
+    width: 15rem;
     height: auto;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 3 / 2;
     object-fit: cover;
-    margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-md)) var(--space-2xs);
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-  }
-
-  .article-card__meta {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .article-card__category {
-    background: var(--color-green-wash);
-    color: var(--color-green-deep);
-    font-weight: 700;
-    padding: 0.2rem 0.6rem;
-    border-radius: var(--radius-pill);
-  }
-
-  .article-card__title {
-    font-size: var(--text-xl);
+    border-radius: var(--radius-md);
   }
 
   .article-card__title a {
     text-decoration: none;
   }
 
-  /* Toute la carte devient cliquable sans imbriquer de lien */
+  .article-card:hover .article-card__title a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  /* Toute la ligne devient cliquable sans imbriquer de lien */
   .article-card__title a::after {
     content: '';
     position: absolute;
     top: 0; right: 0; bottom: 0; left: 0;
   }
 
-  .article-card {
-    position: relative;
-  }
-
   .article-card__excerpt {
+    max-width: 66ch;
+    margin-top: var(--space-2xs);
     color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    flex: 1;
   }
 
-  .article-card time {
-    font-size: var(--text-xs);
+  .article-card__meta {
+    margin-top: var(--space-2xs);
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
 </style>

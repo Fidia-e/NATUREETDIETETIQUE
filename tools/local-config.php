@@ -14,4 +14,10 @@ return [
     'bilans_key_file' => sys_get_temp_dir() . '/nd-bilans-cle.php',
     'bilans_notify' => 'florie@example.test',
     'bilans_mail_log' => sys_get_temp_dir() . '/nd-bilans-mails.txt',
+    // Une connexion de site d'essai : le bouton Zina redirige vers une
+    // adresse locale qui n'existe pas, jamais vers le vrai Spot.
+    'lespot_membre_id' => 'membre-essai',
+    'lespot_site_id' => 'site_essai',
+    'lespot_site_secret' => 'secret-essai-local',
+    'lespot_url' => 'http://localhost:' . (getenv('BO_PORT') ?: '4400') . '/faux-spot',
 ];

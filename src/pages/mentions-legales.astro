@@ -31,8 +31,7 @@ const score = ecoIndex.worstScore.toLocaleString('fr-FR');
   description="Qui édite ce site, qui l'héberge, ce qu'il fait de vos données et ce qu'il n'en fait pas, ce qu'il pèse, et ce qu'il ne fait pas."
 >
   <PageHero
-    eyebrow="Informations légales"
-    title="Mentions légales."
+    title="Mentions légales"
     lead="Qui édite ce site, qui l'héberge, ce qu'il fait de vos données et ce qu'il n'en fait pas, ce qu'il pèse, et ce qu'il ne fait pas."
   />
 
@@ -112,7 +111,7 @@ const score = ecoIndex.worstScore.toLocaleString('fr-FR');
       </p>
       <p>
         Les polices de caractères sont servies depuis ce serveur, pas depuis
-        celui d'un tiers. Les vidéos aussi : elles ne se chargent qu'au moment
+        celui d'un tiers. Les vidéos aussi&nbsp;: elles ne se chargent qu'au moment
         où vous cliquez pour les lancer, et les regarder ne transmet rien à
         personne.
       </p>
@@ -128,6 +127,13 @@ const score = ecoIndex.worstScore.toLocaleString('fr-FR');
         votre prénom, votre nom et votre numéro de téléphone me sont transmis
         pour vous rappeler, et à rien d'autre. Ils sont conservés douze mois,
         puis supprimés.
+      </p>
+      {/* Les invitations de l'espace clients [proposition du 2026-12-05] */}
+      <p>
+        Si nous avons travaillé ensemble, je peux vous écrire, par e-mail ou
+        par WhatsApp, pour vous proposer un test de contrôle ou vous inviter à
+        une conférence. Chaque e-mail porte un lien pour ne plus en recevoir,
+        et je cesse de vous écrire dès que vous me le demandez.
       </p>
 
       <h2 id="bilan">Ce que le bilan en ligne enregistre</h2>
@@ -370,32 +376,21 @@ const score = ecoIndex.worstScore.toLocaleString('fr-FR');
   }
 
   .sommaire__titre {
-    font-family: var(--font-ui);
-    font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--color-green-leaf);
-    margin-bottom: var(--space-sm);
+    color: var(--color-green-deep);
+    margin-bottom: var(--space-xs);
   }
 
   .sommaire ol {
     margin: 0;
     padding: 0;
     list-style: none;
-    counter-reset: sommaire;
     display: grid;
     gap: 0.15rem;
   }
 
-  .sommaire li {
-    counter-increment: sommaire;
-  }
-
   .sommaire a {
-    display: grid;
-    grid-template-columns: 1.4em 1fr;
-    gap: var(--space-2xs);
+    display: block;
     padding: 0.35rem 0.5rem;
     border-radius: var(--radius-sm);
     font-size: var(--text-sm);
@@ -404,14 +399,8 @@ const score = ecoIndex.worstScore.toLocaleString('fr-FR');
     text-decoration: none;
   }
 
-  .sommaire a::before {
-    content: counter(sommaire) '.';
-    color: var(--color-gold);
-    font-weight: 700;
-  }
-
   .sommaire a:hover {
-    background: color-mix(in srgb, var(--color-green-wash) 70%, transparent);
+    background: var(--color-surface);
     color: var(--color-green-deep);
   }
 
@@ -420,7 +409,6 @@ const score = ecoIndex.worstScore.toLocaleString('fr-FR');
     background: var(--color-surface);
     color: var(--color-green-deep);
     font-weight: 700;
-    box-shadow: inset 2px 0 0 var(--color-gold);
   }
 
   .legal > h2 {
@@ -443,12 +431,9 @@ const score = ecoIndex.worstScore.toLocaleString('fr-FR');
     font-size: var(--text-sm);
   }
 
-  /* Repere visuel sur les informations qui restent a fournir */
   .a-completer {
-    background: var(--color-gold-wash);
-    border-bottom: 1px dashed var(--color-gold);
+    background: var(--color-gold);
     padding: 0 0.25rem;
-    font-style: italic;
   }
 
   @media (max-width: 64rem) {

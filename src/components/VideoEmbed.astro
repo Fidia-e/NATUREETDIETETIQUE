@@ -61,20 +61,22 @@ const isThirdParty = !file;
       </picture>
     )
   }
-  <button class="video__cover" type="button" data-video-play>
+  <button
+    class="video__cover"
+    type="button"
+    data-video-play
+    aria-label={[label, title, duration].filter(Boolean).join(', ')}
+  >
     <span class="video__icon" aria-hidden="true">
       <svg viewBox="0 0 64 64">
         <circle cx="32" cy="32" r="32" />
         <path d="M26 20l20 12-20 12z" />
       </svg>
     </span>
-    <span class="video__caption">
-      <span class="video__label">{label}</span>
-      {duration && <span class="video__duration">{duration}</span>}
-    </span>
   </button>
 </div>
-  {/* Hors du cadre : posee sur l'image, la mention recouvrait le sujet */}
+  {/* Hors du cadre : posees sur l'image, les legendes recouvraient le sujet */}
+  <p class="video__caption">{label}{duration && ` (${duration})`}</p>
   {
     isThirdParty && (
       <figcaption class="video__notice">
@@ -94,7 +96,6 @@ const isThirdParty = !file;
     aspect-ratio: 16 / 9;
     border-radius: var(--radius-md);
     overflow: hidden;
-    box-shadow: var(--shadow-md);
     /* Teinte d'attente, le temps que l'aperçu arrive */
     background: var(--color-green-deep-dark);
   }
@@ -109,7 +110,6 @@ const isThirdParty = !file;
 
   .video__poster img {
     object-fit: cover;
-    transition: transform var(--transition);
   }
 
   .video__cover {
@@ -121,25 +121,18 @@ const isThirdParty = !file;
     width: 100%;
     padding: var(--space-md);
     border: 0;
-    /* Un voile tres leger, plus dense en bas pour que la legende se lise */
-    background: linear-gradient(
-      to top,
-      rgb(10 32 20 / 0.6),
-      rgb(10 32 20 / 0) 38%
-    );
-    color: #fff;
+    background: transparent;
     cursor: pointer;
   }
 
   .video__icon svg {
     width: 4.25rem;
     height: 4.25rem;
-    filter: drop-shadow(0 6px 18px rgb(10 32 20 / 0.35));
     transition: transform var(--transition);
   }
 
   .video__icon circle {
-    fill: rgb(255 255 255 / 0.92);
+    fill: #ffffff;
   }
 
   .video__icon path {
@@ -151,37 +144,13 @@ const isThirdParty = !file;
     transform: scale(1.06);
   }
 
-  .video:hover .video__poster img {
-    transform: scale(1.02);
-  }
-
-  /* Une seule ligne en bas a gauche : le titre, puis la duree */
   .video__caption {
-    position: absolute;
-    left: var(--space-md);
-    right: var(--space-md);
-    bottom: var(--space-sm);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 var(--space-xs);
-    text-align: left;
-  }
-
-  .video__label {
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
+    margin-top: var(--space-xs);
+    font-size: var(--text-sm);
     font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  .video__duration {
-    font-size: var(--text-xs);
-    color: rgb(255 255 255 / 0.85);
   }
 
   .video__notice {
-    margin-top: var(--space-xs);
     font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
@@ -202,15 +171,6 @@ const isThirdParty = !file;
       height: 3rem;
     }
 
-    .video__caption {
-      left: var(--space-sm);
-      right: var(--space-sm);
-      bottom: var(--space-xs);
-    }
-
-    .video__label {
-      font-size: var(--text-base);
-    }
   }
 </style>
 
