@@ -1,0 +1,92 @@
+---
+/**
+ * « Partager la vidéo » [Fidia, 2026-12-08, « il faut pouvoir partager la
+ * vidéo de l'accueil depuis son site »]. La vidéo est chez Zinzino ; ce qui
+ * se partage, c'est la page de Florie qui la montre, ouverte juste dessus.
+ *
+ * Sur téléphone, le bouton ouvre le menu de partage du système (WhatsApp,
+ * SMS, Messenger...). Ailleurs, il copie le lien et le dit. Sans JavaScript,
+ * il reste un lien vers la vidéo.
+ */
+interface Props {
+  /** Chemin à partager, depuis la racine du site. */
+  path: string;
+  /** Titre et phrase qui accompagnent le lien dans le message. */
+  title: string;
+  text: string;
+  label?: string;
+}
+
+const { path, title, text, label = 'Partager la vidéo' } = Astro.props;
+---
+
+<div class="share" data-share data-path={path} data-title={title} data-text={text}>
+  <a class="share__button" href={path} data-share-button>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
+      <circle cx="18" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"></circle>
+      <circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"></circle>
+      <circle cx="18" cy="19" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"></circle>
+      <path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4" fill="none" stroke="currentColor" stroke-width="1.8"></path>
+    </svg>
+    {label}
+  </a>
+  <span class="share__status" data-share-status role="status"></span>
+</div>
+
+<style>
+  .share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs) var(--space-sm);
+    margin-top: var(--space-sm);
+  }
+
+  .share__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0;
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-green-deep);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .share__status {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>('[data-share]')) {
+    const button = box.querySelector<HTMLAnchorElement>('[data-share-button]')!;
+    const status = box.querySelector<HTMLElement>('[data-share-status]')!;
+
+    button.addEventListener('click', async (event) => {
+      event.preventDefault();
+      // Le lien de la page sur laquelle on est : la préprod partage la préprod
+      const url = new URL(box.dataset.path!, window.location.origin).href;
+      const data = { title: box.dataset.title, text: box.dataset.text, url };
+
+      if (navigator.share) {
+        try {
+          await navigator.share(data);
+        } catch {
+          // Partage annulé par la personne : rien à dire
+        }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = 'Lien copié : il ne reste qu’à le coller dans votre message.';
+      } catch {
+        status.textContent = `Copiez ce lien : ${url}`;
+      }
+    });
+  }
+</script>

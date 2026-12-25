@@ -1,12 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import MediaSlot from '../components/MediaSlot.astro';
 import Photo from '../components/Photo.astro';
 import VideoEmbed from '../components/VideoEmbed.astro';
 import RatioGauge from '../components/RatioGauge.astro';
+import ShareButton from '../components/ShareButton.astro';
+import Testimonials from '../components/Testimonials.astro';
 import CellComparison from '../components/CellComparison.astro';
 import ClosingCall from '../components/ClosingCall.astro';
-import { site, balanceVideoUrl, practitioner } from '../config';
+import { site, balanceVideoFile, practitioner } from '../config';
 
 const signals = [
   'Une fatigue qui ne passe pas avec le sommeil',
@@ -106,22 +107,18 @@ const steps = [
       </div>
 
       <div class="balance__media">
-        {
-          balanceVideoUrl ? (
-            <VideoEmbed
-              src={balanceVideoUrl}
-              title="L'équilibre expliqué en deux minutes"
-              duration="2 min 21"
-              poster="video-equilibre"
-            />
-          ) : (
-            <MediaSlot
-              label="Vidéo de 2 minutes sur l'équilibre"
-              caption="Renseignez l'URL d'intégration dans src/config.ts pour l'afficher ici."
-              ratio="16 / 9"
-            />
-          )
-        }
+        <VideoEmbed
+          file={balanceVideoFile}
+          title="L'équilibre expliqué en deux minutes"
+          duration="2 min 21"
+          poster="video-equilibre"
+        />
+        {/* La video se partage depuis le site de Florie [Fidia, 2026-12-08] */}
+        <ShareButton
+          path="/le-chiffre/#video"
+          title="L'équilibre cellulaire en 2 minutes"
+          text="Une vidéo de 2 minutes sur l'équilibre cellulaire, à regarder sur le site de Florie d'Eternod."
+        />
       </div>
     </div>
   </section>
@@ -301,6 +298,9 @@ const steps = [
       class="band__photo"
     />
   </div>
+
+  {/* Le temoignage, juste avant de passer a l'action [Fidia, 2026-12-08] */}
+  <Testimonials />
 
   <ClosingCall
     title="Commencez par savoir"

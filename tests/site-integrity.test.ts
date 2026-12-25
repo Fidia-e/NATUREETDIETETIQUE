@@ -328,16 +328,19 @@ describe('video integree', () => {
   });
 
   /*
-   * Un vrai apercu plutot qu'un aplat vert [Fidia, 2026-11-24] : l'image que
-   * le lecteur montre lui-meme avant la lecture. La mention du tiers vit
-   * sous le cadre, posee sur l'image elle recouvrait le sujet.
+   * Un vrai apercu plutot qu'un aplat vert [Fidia, 2026-11-24].
+   *
+   * La video est servie par le site : Zinzino a retire la sienne sans
+   * prevenir, et l'accueil affichait une erreur [Fidia, 2026-12-23].
    */
-  it('montre l\u2019apercu de la video, et la mention du tiers sous le cadre', () => {
+  it('sert lui-meme la video de l\u2019equilibre, avec son apercu', () => {
     for (const url of ['/', '/le-chiffre/']) {
       const html = pageFor(url)!.html;
       expect(html, url).toMatch(/<img[^>]+src="\/images\/video-equilibre\.jpg"[^>]+alt="[^"]+"/);
-      expect(html, url).toMatch(/<figcaption[^>]*class="video__notice[^"]*"[^>]*>\s*Le lecteur est fourni par un tiers/);
+      expect(html, url).toContain('data-file="/videos/equilibre-zinzino.mp4"');
+      expect(html, url).not.toMatch(/<video\b/);
     }
+    expect(files.has('/videos/equilibre-zinzino.mp4')).toBe(true);
     expect(files.has('/images/video-equilibre.avif')).toBe(true);
   });
 
@@ -358,9 +361,12 @@ describe('video integree', () => {
     expect(files.has('/images/video-eau.avif')).toBe(true);
   });
 
-  it('previent que le lecteur vient d\u2019un tiers', () => {
-    expect(pageFor('/')!.html).toContain('fourni par un tiers');
-    expect(pageFor('/mentions-legales/')!.html).toContain('vidéo de présentation');
+  it('ne depend d\u2019aucun lecteur video exterieur', () => {
+    for (const page of pages) {
+      expect(page.html, page.url).not.toMatch(/data-src="https?:/);
+      expect(page.html, page.url).not.toContain('zinzinoplay');
+      expect(page.html, page.url).not.toContain('fourni par un tiers');
+    }
   });
 });
 
@@ -1132,10 +1138,38 @@ describe('la page entonnoir', () => {
     expect(html).toMatch(/compteur__nombre[^>]*>\d{1,3}(\u00a0\d{3})+</);
   });
 
-  it('n\u2019affiche aucun temoignage tant qu\u2019il n\u2019y en a pas', () => {
-    // Ceux d'un autre praticien seraient attribues a la pratique de Florie.
-    const html = pageFor('/le-chiffre/')!.html;
-    expect(html).not.toContain('Ils ont fait le test');
+  // Le premier temoignage, sur l'accueil et l'entonnoir [Fidia, 2026-12-08]
+  it('montre les temoignages sur l\u2019accueil et sur /le-chiffre/', () => {
+    for (const url of ['/', '/le-chiffre/']) {
+      const html = pageFor(url)!.html.replace(/&#39;|’/g, "'");
+      expect(html, url).toContain('Fidia Elani');
+      expect(html, url).toContain("plat préféré");
+      expect(html, url).toContain('Témoignages individuels');
+      // La carte : 5 etoiles, le nom, la citation, et le texte entier a deplier
+      expect(html, url).toContain('Note : 5 sur 5');
+      expect(html, url).toMatch(/temoignage__citation[\s\S]{0,200}Son accompagnement est personnalisé, sans frustration/);
+      expect(html, url).toMatch(/<details[^>]*temoignage__suite[\s\S]*Lire tout son témoignage/);
+    }
+  });
+
+  // Toutes les cartes de la meme taille [Fidia, 2026-12-08]
+  it('donne la meme taille a toutes les cartes de temoignage', () => {
+    const liste = css.match(/\.testimonials__list--many\[[^\]]+\]\{[^}]*\}|\.testimonials__list--many\{[^}]*\}/)?.[0] ?? '';
+    expect(liste).toContain('align-items:stretch');
+    expect(liste).toMatch(/grid-template-columns:repeat\(auto-fit,minmax\([^)]*\),1fr\)\)/);
+    const carte = css.match(/\.temoignage\[[^\]]+\]\{[^}]*grid-template-rows[^}]*\}|\.temoignage\{[^}]*grid-template-rows[^}]*\}/)?.[0] ?? '';
+    expect(carte).toContain('grid-template-rows:auto 1fr auto');
+  });
+
+  // La citation est toujours prise mot pour mot dans le temoignage
+  it('ne met en avant que des phrases du temoignage lui-meme', async () => {
+    const { temoignages } = await import('../src/data/temoignages');
+    for (const t of temoignages) {
+      const phrase = t.citation.replace(/[«»\u00a0]/g, ' ').trim().replace(/[.!?…]$/, '');
+      expect(t.texte.join(' '), t.auteur).toContain(phrase);
+      expect(t.note).toBeGreaterThanOrEqual(1);
+      expect(t.note).toBeLessThanOrEqual(5);
+    }
   });
 });
 
@@ -1204,6 +1238,56 @@ describe('contenus en attente', () => {
       }
     }
     expect([...autres]).toEqual([]);
+  });
+
+  /*
+   * La video de l'equilibre se partage depuis le site de Florie [Fidia,
+   * 2026-12-08] : le bouton envoie vers /le-chiffre/#video, qui existe, et
+   * reste un vrai lien sans JavaScript.
+   */
+  it('permet de partager la video, depuis l\u2019accueil et /le-chiffre/', () => {
+    for (const url of ['/', '/le-chiffre/']) {
+      const html = pageFor(url)!.html;
+      expect(html, url).toMatch(/data-share[^>]*data-path="\/le-chiffre\/#video"/);
+      expect(html, url).toMatch(/<a[^>]*href="\/le-chiffre\/#video"[^>]*data-share-button/);
+      expect(html, url).toContain('Partager la vidéo');
+    }
+    expect(pageFor('/le-chiffre/')!.html).toMatch(/<section[^>]*id="video"/);
+  });
+
+  /*
+   * Le chevron des listes, 7 px plus a gauche que celui du navigateur
+   * [Fidia, 2026-12-08] : dessine, a 11 px du cadre. Une regle de composant
+   * qui ecrirait « background: » au lieu de « background-color: » l'effacerait.
+   */
+  it('dessine le chevron des listes 7 px plus a gauche', () => {
+    const regle = css.match(/select:not\(\[multiple\]\):not\(\[size\]\)\{[^}]*\}/)?.[0] ?? '';
+    expect(regle).toContain('appearance:none');
+    expect(regle).toContain('right 11px center');
+    // L'element select, pas ::selection (la couleur du texte selectionne)
+    const effaceurs = [...css.matchAll(/(?:^|[\s,>+~}])select(?![\w-])[^{}]*\{[^}]*\bbackground:[^}]*\}/g)].map((m) => m[0]);
+    expect(effaceurs).toEqual([]);
+  });
+
+  /*
+   * Une vraie image de partage [Fidia, 2026-12-08, « il n'y a pas de photo og
+   * sur le site ??? »] : le logo seul, large et transparent, sortait mal sur
+   * les reseaux. Chaque page en annonce une, qui existe, en 1200 x 630 par
+   * defaut ; un article garde sa couverture s'il en a une.
+   */
+  it('annonce sur chaque page une image de partage qui existe', () => {
+    for (const page of pages) {
+      const image = page.html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+      expect(image, page.url).toMatch(/^https:\/\/natureetdietetique\.com\//);
+      const chemin = decodeURIComponent(new URL(image!).pathname);
+      expect(files.has(chemin), `${page.url} : ${chemin}`).toBe(true);
+      expect(page.html, page.url).toContain(`<meta name="twitter:image" content="${image}"`);
+      if (!page.url.startsWith('/blog/') || page.url === '/blog/') {
+        expect(chemin, page.url).toBe('/images/partage.jpg');
+        expect(page.html, page.url).toContain('<meta property="og:image:width" content="1200"');
+        expect(page.html, page.url).toMatch(/<meta property="og:image:alt" content="[^"]{20,}"/);
+      }
+    }
   });
 
   // Corrections du 3e jet [Florie, 2026-12-05]
@@ -1558,6 +1642,8 @@ describe('les vingt tics', () => {
     'puissent réellement gagner en confiance',
     'authentiquement riche en fibres',
     'du vrai beurre',
+    // Le temoignage de Fidia Elani, mot pour mot lui aussi
+    "Elle s'adapte vraiment à la personne",
     // « du simple au double » est une locution, pas un qualificatif
     'du simple au double',
   ];
@@ -1567,7 +1653,7 @@ describe('les vingt tics', () => {
       const labels = [...page.html.matchAll(/(?:aria-label|alt|title|placeholder|content)="([^"]*)"/g)]
         .map((m) => m[1])
         .join(' ');
-      const found = `${visibleText(page.html)} ${labels}`.match(/.{0,30}[→←➔➜✨✦★·].{0,20}/g);
+      const found = `${visibleText(page.html)} ${labels}`.match(/.{0,30}[→←➔➜✨✦·].{0,20}/g);
       // L'espace de travail de Florie garde ses reperes d'etat : non visite
       if (page.url === '/admin/') continue;
       expect(found, page.url).toBeNull();

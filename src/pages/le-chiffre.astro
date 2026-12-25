@@ -3,21 +3,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import VideoEmbed from '../components/VideoEmbed.astro';
 import RatioGauge from '../components/RatioGauge.astro';
 import LeadForm from '../components/LeadForm.astro';
-import MediaSlot from '../components/MediaSlot.astro';
-import { balanceVideoUrl, testsRealises } from '../config';
-
-/**
- * Temoignages de clientes de Florie.
- * Vides tant qu'elle n'en a pas fourni : la section ne s'affiche pas. Ne
- * jamais y reprendre ceux d'un autre praticien, ils seraient attribues a sa
- * pratique. Chaque entree accepte un avant et un apres facultatifs.
- */
-const temoignages: {
-  texte: string;
-  auteur: string;
-  avant?: string;
-  apres?: string;
-}[] = [];
+import ShareButton from '../components/ShareButton.astro';
+import Testimonials from '../components/Testimonials.astro';
+import { balanceVideoFile, testsRealises } from '../config';
 
 // Comme Zinzino l'ecrit, « 1 972 077 », avec des espaces insecables : le
 // format suisse de Node donnait des apostrophes, « 1'972'077 » [2026-12-03].
@@ -52,7 +40,8 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
     </div>
   </section>
 
-  <section class="section">
+  {/* #video : le lien partage ouvre la page juste ici [Fidia, 2026-12-08] */}
+  <section class="section video-section" id="video">
     <div class="container video-bloc">
       <div class="stack video-bloc__texte">
         <h2>L'équilibre cellulaire en deux minutes</h2>
@@ -63,23 +52,20 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
         </p>
       </div>
 
-      {
-        balanceVideoUrl ? (
-          <VideoEmbed
-            src={balanceVideoUrl}
-            title="L'équilibre cellulaire expliqué"
-            duration="2 min 21"
-            poster="video-equilibre"
-            label="Lire la vidéo"
-          />
-        ) : (
-          <MediaSlot
-            label="Vidéo sur l'équilibre cellulaire"
-            caption="Renseignez l'URL d'intégration dans src/config.ts."
-            ratio="16 / 9"
-          />
-        )
-      }
+      <div>
+        <VideoEmbed
+          file={balanceVideoFile}
+          title="L'équilibre cellulaire expliqué"
+          duration="2 min 21"
+          poster="video-equilibre"
+          label="Lire la vidéo"
+        />
+        <ShareButton
+          path="/le-chiffre/#video"
+          title="L'équilibre cellulaire en 2 minutes"
+          text="Une vidéo de 2 minutes sur l'équilibre cellulaire, à regarder sur le site de Florie d'Eternod."
+        />
+      </div>
     </div>
   </section>
 
@@ -120,39 +106,7 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
     </div>
   </section>
 
-  {
-    temoignages.length > 0 && (
-      <section class="section section--wash">
-        <div class="container">
-          <h2>Ils ont fait le test</h2>
-
-          <div class="grid grid--2 temoignages">
-            {temoignages.map((t) => (
-              <figure class="temoignage">
-                <blockquote>{t.texte}</blockquote>
-                <figcaption>
-                  {t.auteur}
-                  {t.avant && t.apres && (
-                    <span class="temoignage__ratio">
-                      de {t.avant} à {t.apres}
-                    </span>
-                  )}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-
-          <p class="temoignages__mention">
-            Témoignages individuels, recueillis auprès de personnes ayant
-            utilisé ces compléments. Ils rapportent des ressentis personnels et
-            ne constituent ni une promesse de résultat, ni un avis médical. Les
-            compléments alimentaires ne se substituent pas à une alimentation
-            variée ni à un suivi médical.
-          </p>
-        </div>
-      </section>
-    )
-  }
+  <Testimonials />
 
   <section class="section">
     <div class="container prose stack methode">
@@ -216,6 +170,11 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
     line-height: 1.4;
   }
 
+  /* Le menu du haut reste fixe : la vidéo ne doit pas passer dessous */
+  .video-section {
+    scroll-margin-top: 5rem;
+  }
+
   .video-bloc {
     display: grid;
     grid-template-columns: 1fr 1.1fr;
@@ -268,44 +227,6 @@ const releve = new Date(`${testsRealises.releveLe}T12:00:00`).toLocaleDateString
   .marqueur__titre {
     white-space: nowrap;
     margin-top: var(--space-md);
-  }
-
-  .temoignages {
-    margin-top: var(--space-lg);
-  }
-
-  .temoignage {
-    margin: 0;
-  }
-
-  .temoignage blockquote {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .temoignage figcaption {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-xs);
-    margin-top: var(--space-sm);
-    font-family: var(--font-ui);
-    font-size: var(--text-sm);
-    font-weight: 700;
-    color: var(--color-green-deep);
-  }
-
-  .temoignage__ratio {
-    font-weight: 400;
-  }
-
-  .temoignages__mention {
-    margin-top: var(--space-lg);
-    max-width: var(--width-prose);
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
   }
 
   .formulaire {
