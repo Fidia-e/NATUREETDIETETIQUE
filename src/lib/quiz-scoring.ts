@@ -181,7 +181,7 @@ export function headlineFor(overall: number, context: ReportContext = {}): Headl
       intro:
         "Merci d'avoir pris ce temps pour vous. D'après vos réponses, votre corps vous laisse plutôt tranquille en ce moment.",
       conclusion: [
-        "C'est souvent le meilleur moment pour faire le point : sans pression, sans rien à réparer, simplement pour comprendre ce qui vous fait du bien et le garder dans le temps.",
+        "C'est souvent le meilleur moment pour faire le point : sans pression, sans rien à réparer, pour comprendre ce qui vous fait du bien et le garder dans le temps.",
         "Un test sanguin montre ce qui ne se ressent pas encore. Rien ne presse, et c'est justement ce qui en fait le bon moment.",
       ],
     };
@@ -194,7 +194,7 @@ export function headlineFor(overall: number, context: ReportContext = {}): Headl
         "Merci pour vos réponses. Plusieurs petites choses reviennent : rien d'inquiétant prises une à une, mais ensemble, elles méritent qu'on s'y arrête.",
       conclusion: [
         "Ces gênes-là s'installent doucement, et on finit par s'y habituer. Un réveil difficile, une digestion lourde, et l'on se dit que c'est comme ça.",
-        'À ce stade, quelques changements simples peuvent déjà vous faire du bien. Un test sanguin aide à savoir par où commencer.',
+        'À ce stade, quelques changements peuvent déjà vous faire du bien. Un test sanguin aide à savoir par où commencer.',
       ],
     };
   }

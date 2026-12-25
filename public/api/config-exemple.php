@@ -21,4 +21,17 @@ return [
 
     'github_repo' => 'Fidia-e/NATUREETDIETETIQUE',
     'github_branch' => 'main',
+
+    // Le bouton « Créer un post avec Zina » (api/zina.php). Les trois valeurs
+    // viennent de la connexion de site créée dans le compte de Florie au
+    // Spot, réglages, « Mes sites connectés ». Le secret ne s'y affiche
+    // qu'une fois : le recopier ici, et nulle part ailleurs.
+    'lespot_membre_id' => 'A_DEMANDER_A_FIDIA',
+    'lespot_site_id' => 'A_DEMANDER_A_FIDIA',
+    'lespot_site_secret' => 'A_DEMANDER_A_FIDIA',
+
+    // Facultatif : l'adresse d'expédition des invitations groupées, seulement
+    // si le domaine de Florie n'autorise pas o2switch à envoyer pour lui
+    // (voir DEPLOIEMENT.md). Sans cette ligne, elles partent de son adresse.
+    // 'invitations_from' => 'une-adresse@natureetdietetique.com',
 ];

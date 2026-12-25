@@ -2,23 +2,24 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import VideoEmbed from '../components/VideoEmbed.astro';
+import ClosingCall from '../components/ClosingCall.astro';
 import { links } from '../config';
 
 const established = [
   "L'eau est le premier constituant du corps, de l'ordre de 60 à 70 % selon l'âge et la composition corporelle.",
   'Une hydratation insuffisante se voit sur la concentration, la fatigue, le transit et la récupération.',
-  "La filtration au charbon actif améliore réellement le goût, et retire une part des résidus organiques.",
+  "La filtration au charbon actif améliore le goût, et retire une part des résidus organiques.",
   'Le calcaire est un fait mesurable, qui se traite et se constate sur les installations.',
 ];
 
 const together = [
   {
-    title: 'Combien vous buvez vraiment',
-    text: "Presque tout le monde surestime sa consommation. On la mesure sur trois jours, sans jugement, et le chiffre réel surprend souvent.",
+    title: 'Combien vous buvez',
+    text: "On mesure votre consommation sur trois jours, sans jugement. Le résultat surprend souvent.",
   },
   {
     title: 'Quand vous buvez',
-    text: "Un litre et demi avalé le soir ne vaut pas la même chose qu'une répartition sur la journée. C'est le réglage le plus simple à obtenir.",
+    text: "Un litre et demi avalé le soir ne vaut pas la même chose qu'une répartition sur la journée. C'est souvent le premier réglage que l'on fait.",
   },
   {
     title: 'Ce que vous buvez',
@@ -33,12 +34,11 @@ const together = [
 
 <BaseLayout
   title="L'eau, sa qualité et sa filtration"
-  description="Pourquoi l'eau compte, ce que la filtration retire vraiment, ce que propose Sonatec, et ce qui est établi ou non à ce sujet."
+  description="Pourquoi l'eau compte, ce que la filtration retire, ce que propose Sonatec, et ce qui est établi ou non à ce sujet."
 >
   <PageHero
-    eyebrow="L'eau"
     title="Nous sommes faits d'eau à 70 %"
-    lead="C'est le premier constituant de nos cellules, et le plus facile à négliger. Avant tout protocole, une question simple : quelle eau buvez-vous, et en quelle quantité ?"
+    lead="C'est le premier constituant de nos cellules, et on l'oublie souvent. Avant tout protocole, une question : quelle eau buvez-vous, et en quelle quantité ?"
   />
 
   <section class="section">
@@ -66,8 +66,7 @@ const together = [
 
   <section class="section section--wash">
     <div class="container">
-      <p class="eyebrow">La démarche Sonatec</p>
-      <h2>Ce qu'ils proposent, dans leurs termes</h2>
+      <h2>La démarche Sonatec, dans leurs termes</h2>
 
       <div class="prose stack sonatec">
         <p>
@@ -95,12 +94,10 @@ const together = [
 
       {/* « Ce qui ne l'est pas » est retire, barre par Florie [2026-12-01] */}
       <div class="verdict">
-        <article class="verdict__card verdict__card--yes">
-          <h3>Ce qui est établi</h3>
-          <ul>
-            {established.map((item) => <li>{item}</li>)}
-          </ul>
-        </article>
+        <h3>Ce qui est établi</h3>
+        <ul class="ruled">
+          {established.map((item) => <li>{item}</li>)}
+        </ul>
       </div>
 
       <p class="honesty">
@@ -109,44 +106,7 @@ const together = [
         vous, vous êtes tout à fait libre de la laisser de côté. Elle ne
         constitue en aucun cas une condition à notre accompagnement.
       </p>
-    </div>
-  </section>
 
-  <section class="section">
-    <div class="container">
-      <p class="eyebrow">Concrètement</p>
-      <h2>Ce qu'on travaille ensemble</h2>
-      <div class="grid grid--2 together">
-        {
-          together.map((item) => (
-            <article class="card">
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
-            </article>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--green">
-    <div class="container cta">
-      <div>
-        <h2>L'eau est un début, pas une conclusion</h2>
-        <p class="lead">
-          Le bilan en ligne fait le tour du reste en trois minutes : énergie,
-          douleurs, digestion, moral.
-        </p>
-      </div>
-      <div class="cta__actions">
-        <a class="button button--gold" href="/bilan/">Faire le bilan</a>
-        <a class="button button--ghost" href="/rendez-vous/">Réserver 15 min</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--tight">
-    <div class="container">
       <p class="source">
         Source de la partie consacrée à leur démarche : le site de{' '}
         <a href={links.sonatec} target="_blank" rel="noopener noreferrer">
@@ -155,6 +115,30 @@ const together = [
       </p>
     </div>
   </section>
+
+  <section class="section">
+    <div class="container">
+      <h2>Ce qu'on travaille ensemble</h2>
+      <ul class="ruled ruled--split together">
+        {
+          together.map((item) => (
+            <li>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <ClosingCall
+    title="Et le reste de votre quotidien ?"
+    text="Le bilan en ligne en fait le tour en trois minutes : énergie, douleurs, digestion, moral."
+    label="Faire le bilan"
+    href="/bilan/"
+    second={{ label: 'Réserver 15 min', href: '/rendez-vous/' }}
+  />
 </BaseLayout>
 
 <style>
@@ -179,92 +163,23 @@ const together = [
     margin-top: var(--space-lg);
   }
 
-  .verdict__card {
-    padding: var(--space-md);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
-  }
-
-  .verdict__card h3 {
-    font-size: var(--text-lg);
-  }
-
-  .verdict__card ul {
-    list-style: none;
-    padding: 0;
-    margin: var(--space-sm) 0 0;
-    display: grid;
-    gap: var(--space-xs);
-    font-size: var(--text-sm);
-  }
-
-  .verdict__card li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-xs);
-  }
-
-  .verdict__card li::before {
-    margin-top: 0.05em;
-    font-family: var(--font-ui);
-    font-weight: 900;
-  }
-
-  .verdict__card--yes {
-    background: var(--color-green-wash);
-    border-color: var(--color-green-leaf);
-  }
-
-  .verdict__card--yes li::before {
-    content: '✓';
-    color: var(--color-green-deep);
+  .verdict h3 {
+    margin-bottom: var(--space-2xs);
   }
 
   .honesty {
     max-width: var(--width-prose);
     margin-top: var(--space-lg);
-    padding: var(--space-sm) var(--space-md);
-    background: var(--color-gold-wash);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
   }
 
   .together {
     margin-top: var(--space-lg);
   }
 
-  .together h3 {
-    font-size: var(--text-lg);
-  }
-
-  .together p {
-    margin-top: var(--space-2xs);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .cta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-  }
-
-  .cta .lead {
-    max-width: 48ch;
-    margin-top: var(--space-2xs);
-  }
-
-  .cta__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs);
-  }
-
   .source {
-    max-width: 72ch;
-    font-size: var(--text-xs);
+    max-width: var(--width-prose);
+    margin-top: var(--space-md);
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
 

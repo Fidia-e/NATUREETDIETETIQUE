@@ -12,8 +12,9 @@
      devient illisible : elle ne se supprime JAMAIS.
    - Une seule session : celle de l'espace admin, ouverte par blog.php.
 
-   Ce fichier ne fait rien seul : il est inclus par les deux autres, et le
-   .htaccess interdit de l'appeler depuis un navigateur.
+   Ce fichier ne fait rien seul : il est inclus par les autres (fiches.php
+   pour les fiches clients), et le .htaccess interdit de l'appeler depuis un
+   navigateur.
   =========================================================================
 */
 
@@ -61,6 +62,10 @@ function settings(): array
             // false : aucun e-mail. Les tests écrivent l'e-mail dans un fichier.
             'notify' => $config['bilans_notify'] ?? null,
             'mail_log' => $config['bilans_mail_log'] ?? null,
+            // L'adresse d'expédition des invitations (invitations.php). Par
+            // défaut celle de Florie ; à changer seulement si l'hébergeur
+            // n'a pas le droit d'envoyer pour son domaine (DEPLOIEMENT.md).
+            'from' => $config['invitations_from'] ?? null,
         ];
     }
     return $settings;

@@ -1,16 +1,14 @@
 ---
 interface Props {
-  eyebrow: string;
   title: string;
   lead?: string;
 }
 
-const { eyebrow, title, lead } = Astro.props;
+const { title, lead } = Astro.props;
 ---
 
 <section class="page-hero">
   <div class="container">
-    <p class="eyebrow">{eyebrow}</p>
     <h1>{title}</h1>
     {lead && <p class="lead page-hero__lead">{lead}</p>}
   </div>
@@ -20,18 +18,11 @@ const { eyebrow, title, lead } = Astro.props;
   .page-hero {
     padding-top: var(--space-xl);
     padding-bottom: var(--space-xl);
-    background:
-      radial-gradient(
-        48rem 24rem at 92% -30%,
-        var(--color-gold-wash),
-        transparent 62%
-      ),
-      var(--color-surface-alt);
-    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-alt);
   }
 
   .page-hero h1 {
-    max-width: 18ch;
+    max-width: 20ch;
   }
 
   .page-hero__lead {

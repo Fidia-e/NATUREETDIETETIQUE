@@ -19,7 +19,6 @@ import { links, practitioner } from '../config';
 >
   <section class="hook">
     <div class="container hook__inner">
-      <p class="eyebrow">L'eau que vous buvez</p>
       <h1>Nous sommes faits d'eau à 70&nbsp;%. Quelle eau buvez-vous&nbsp;?</h1>
       <p class="lead hook__lead">
         L'eau du robinet est contrôlée et potable. Elle transporte aussi des
@@ -32,7 +31,7 @@ import { links, practitioner } from '../config';
     </div>
   </section>
 
-  <section class="section section--wash">
+  <section class="section">
     <div class="container film">
       <div class="stack film__texte">
         <h2>Leur démarche, en deux minutes</h2>
@@ -54,22 +53,21 @@ import { links, practitioner } from '../config';
     </div>
   </section>
 
-  <section class="section">
+  <section class="section section--tight">
     <div class="container">
-      <p class="eyebrow">Ce que propose Sonatec</p>
-      <h2>Ce qu'ils proposent</h2>
+      <h2>Ce que propose Sonatec</h2>
 
       <div class="grid grid--2 effets">
-        <article class="effet">
+        <div>
           <h3>Le calcaire</h3>
           <p>
             Sur le calcaire, leur promesse est concrète et vérifiable sur une
             installation&nbsp;: 80&nbsp;% de dépôt en moins et ce qui reste
             s'enlève avec un coup de chiffon.
           </p>
-        </article>
+        </div>
 
-        <article class="effet">
+        <div>
           <h3>L'énergétisation</h3>
           <p>
             Ils vont ensuite plus loin et c'est unique&nbsp;: l'énergétisation.
@@ -79,7 +77,7 @@ import { links, practitioner } from '../config';
             l'absorption des vitamines, la vitalité des cellules et une meilleure
             élimination des toxines.
           </p>
-        </article>
+        </div>
       </div>
     </div>
   </section>
@@ -96,7 +94,6 @@ import { links, practitioner } from '../config';
       />
 
       <div class="stack">
-        <p class="eyebrow">Pourquoi je vous en parle</p>
         <h2>Seize ans avec cette eau</h2>
         <p>
           Je vous présente cette approche parce qu'elle fait partie des outils
@@ -140,9 +137,7 @@ import { links, practitioner } from '../config';
   .hook {
     padding-top: var(--space-2xl);
     padding-bottom: var(--space-2xl);
-    background:
-      radial-gradient(58rem 30rem at 82% -14%, var(--color-gold-wash), transparent 62%),
-      radial-gradient(46rem 28rem at 2% 108%, var(--color-green-wash), transparent 66%);
+    background: var(--color-surface-alt);
   }
 
   .hook__inner {
@@ -178,19 +173,7 @@ import { links, practitioner } from '../config';
     margin-top: var(--space-lg);
   }
 
-  /* Un fond teinte et quatre coins pareils, sans trait sur un cote */
-  .effet {
-    padding: var(--space-md);
-    background: var(--color-green-wash);
-    border-radius: var(--radius-md);
-  }
-
-  .effet h3 {
-    font-size: var(--text-lg);
-    color: var(--color-green-deep);
-  }
-
-  .effet p {
+  .effets p {
     margin-top: var(--space-xs);
     max-width: 58ch;
   }
@@ -208,13 +191,16 @@ import { links, practitioner } from '../config';
 
   .florie__signature {
     font-family: var(--font-display);
-    font-style: italic;
     color: var(--color-green-deep);
   }
 
   .formulaire {
-    background: var(--color-gold-wash);
-    border-top: 1px solid var(--color-border);
+    background: var(--color-gold);
+  }
+
+  .formulaire h2,
+  .formulaire .lead {
+    color: var(--color-gold-ink);
   }
 
   .formulaire__inner {

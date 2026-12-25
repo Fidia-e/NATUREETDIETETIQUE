@@ -5,6 +5,7 @@ import type { GetStaticPaths } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import Photo from '../../components/Photo.astro';
+import ClosingCall from '../../components/ClosingCall.astro';
 import { practitioner, contact } from '../../config';
 import {
   getPosts,
@@ -157,7 +158,6 @@ const jsonLd = [
         </nav>
         <h1>{frenchSpacing(title)}</h1>
         <p class="lead article-hero__lead">{frenchSpacing(description)}</p>
-        {/* Le separateur vient avant chaque element : il ne reste jamais seul en fin de ligne */}
         <p class="article-hero__meta">
           <span>
             Par <a href="/mon-histoire/" rel="author">{practitioner.fullName}</a>
@@ -262,7 +262,7 @@ const jsonLd = [
       <section class="section section--wash">
         <div class="container">
           <h2>À lire ensuite</h2>
-          <div class="grid grid--2 related">
+          <div class="ruled related">
             {related.map((entry) => (
               <ArticleCard post={entry} />
             ))}
@@ -272,29 +272,14 @@ const jsonLd = [
     )
   }
 
-  <section class="section section--green">
-    <div class="container cta">
-      <div>
-        <h2>{call.title}</h2>
-        <p class="lead">{call.text}</p>
-      </div>
-      <a class="button button--gold" href={call.href}>{call.label}</a>
-    </div>
-  </section>
+  <ClosingCall title={call.title} text={call.text} label={call.label} href={call.href} />
 </BaseLayout>
 
 <style>
   .article-hero {
     padding-top: var(--space-xl);
     padding-bottom: var(--space-xl);
-    background:
-      radial-gradient(
-        44rem 22rem at 90% -40%,
-        var(--color-gold-wash),
-        transparent 60%
-      ),
-      var(--color-surface-alt);
-    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-alt);
   }
 
   .article-hero h1 {
@@ -327,16 +312,11 @@ const jsonLd = [
   .article-hero__meta {
     display: flex;
     flex-wrap: wrap;
-    column-gap: var(--space-xs);
+    column-gap: var(--space-md);
     row-gap: var(--space-2xs);
     margin-top: var(--space-sm);
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-  }
-
-  .article-hero__meta > span + span::before {
-    content: '·';
-    margin-right: var(--space-xs);
   }
 
   .article-body {
@@ -399,17 +379,14 @@ const jsonLd = [
     display: grid;
     grid-template-columns: 6rem 1fr;
     gap: var(--space-md);
-    align-items: center;
-    padding: var(--space-md);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    align-items: start;
+    padding-top: var(--space-lg);
+    border-top: 1px solid var(--color-border);
   }
 
   /* Prefixe par .author pour l'emporter sur l'arrondi propre au composant Photo */
   .author :global(.author__photo) {
-    border-radius: 50%;
-    box-shadow: none;
+    border-radius: var(--radius-md);
   }
 
   .author__name {
@@ -445,19 +422,6 @@ const jsonLd = [
   .related {
     margin-top: var(--space-md);
   }
-
-  .cta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-  }
-
-  .cta .lead {
-    max-width: 48ch;
-    margin-top: var(--space-2xs);
-  }
 </style>
 
 <style is:global>
@@ -489,11 +453,10 @@ const jsonLd = [
     margin-right: 0;
     margin-inline: 0;
     padding: var(--space-sm) var(--space-md);
-    background: var(--color-gold-wash);
+    background: var(--color-surface-alt);
     border-radius: var(--radius-md);
-    font-family: var(--font-ui);
+    font-family: var(--font-display);
     font-size: var(--text-lg);
-    font-style: italic;
   }
 
   .article-prose table {

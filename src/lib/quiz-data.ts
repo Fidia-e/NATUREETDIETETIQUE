@@ -198,7 +198,7 @@ export const steps: Step[] = [
         choices: [
           { label: 'Oui', score: 0 },
           { label: 'Partiellement', score: 1 },
-          { label: 'Pas vraiment', score: 2 },
+          { label: 'Non', score: 2 },
         ],
       },
       {
@@ -220,8 +220,8 @@ export const axes: AxisCopy[] = [
   {
     key: 'energie',
     name: 'Énergie et récupération',
-    high: "Votre sommeil ne vous répare plus vraiment, et la fatigue vous suit dans la journée. C'est souvent par là que je commence : on ne change rien à son assiette quand on est épuisé.",
-    low: 'Votre sommeil vous soutient bien. C’est une vraie force pour la suite.',
+    high: "Votre sommeil ne vous répare plus, et la fatigue vous suit dans la journée. C'est souvent par là que je commence : on ne change rien à son assiette quand on est épuisé.",
+    low: 'Votre sommeil vous soutient bien. C’est une force pour la suite.',
   },
   {
     key: 'inflammation',

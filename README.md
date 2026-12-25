@@ -29,8 +29,8 @@ npm run check && npm test
 
 - `npm run check` lance `astro check` : types TypeScript et diagnostics sur les
   fichiers `.astro`.
-- `npm test` construit le site puis lance Vitest : 278 tests répartis en
-  quatre fichiers. PHP est nécessaire, le back-office tourne pour de vrai.
+- `npm test` construit le site puis lance Vitest : 465 tests répartis en
+  dix fichiers. PHP est nécessaire, le back-office tourne pour de vrai.
 - `npm run eco` construit le site et affiche la note EcoIndex de chaque page.
 
 ### Ce que couvrent les tests
@@ -40,7 +40,13 @@ npm run check && npm test
 | `tests/quiz-scoring.test.ts` | Le calcul du compte rendu : répartition par axe, seuils, choix du titre, cohérence des questions |
 | `tests/quiz-funnel.test.ts` | Le parcours réel : verrouillage des étapes, retour arrière, compte rendu, consentement obligatoire, envoi et repli e-mail |
 | `tests/site-integrity.test.ts` | Le site généré : pages attendues, liens internes, métadonnées, alternatives textuelles, absence de référence au droit français, contraste du pied de page, note EcoIndex, et référencement (titres, descriptions, données structurées, chacun des articles publiés) |
-| `tests/back-office.test.ts` | Le vrai `blog.php` sur le serveur d'essai : mêmes verdicts que le schéma, nettoyage, règles de publication, aller-retour sur les articles du dépôt, connexion, fichiers de mise en ligne |
+| `tests/back-office.test.ts` | Le vrai PHP sur le serveur d'essai : `blog.php` (mêmes verdicts que le schéma, nettoyage, règles de publication, connexion), les bilans, les dossiers clients et leur suivi, l'import, les dossiers Dropbox et leurs documents, les parrainages, le dossier écrit, les invitations et la désinscription, les pages à partager, le bouton Zina, les fichiers de mise en ligne |
+| `tests/client-records.test.ts` | Les trois listes à relancer sur des dates fixes, les messages personnalisés, les numéros WhatsApp, la recherche et le résumé de la liste des clients |
+| `tests/custom-select.test.ts` | Les selects sur mesure, à la charte : souris, clavier, valeur posée par le script, options qui changent, et chaque page qui a un select l'habille |
+| `tests/client-import.test.ts` | Les exports d'Outlook en français et en anglais, le tableau à compléter, l'agenda, les dossiers Dropbox, le rapprochement des fiches |
+| `tests/client-folders.test.ts` | Les dossiers Dropbox rangés un par client, les homonymes laissés à Florie, ce qui est mis de côté, et qui peut parrainer qui |
+| `tests/written-report.test.ts` | Le dossier écrit : modèle, notes, mise en forme |
+| `tests/compteur-zinzino.test.ts` | La lecture du compteur de tests publié par Zinzino |
 
 Le quiz est découpé en trois modules dans `src/lib/` : les données, le calcul
 (fonctions pures) et le contrôleur DOM. Le composant `FunnelQuiz.astro` ne fait
@@ -114,6 +120,29 @@ Florie ne fasse jamais tomber la suite.
 
 La mise en place (secrets, jeton, mot de passe) est décrite dans
 [`DEPLOIEMENT.md`](DEPLOIEMENT.md).
+
+### L'espace clients
+
+Le même `/admin/` porte l'espace clients de Florie : les demandes reçues, ses
+dossiers, la liste à relancer, ses messages et le dossier écrit. La logique
+pure est dans `src/lib/` et testée sans navigateur :
+
+| Fichier | Ce qu'il fait |
+| --- | --- |
+| [`client-records.ts`](src/lib/client-records.ts) | Les trois listes à relancer (contrôle quatre mois après le BalanceTest, abonnements arrêtés, un an sans nouvelles), les messages personnalisés, les liens WhatsApp, la recherche par nom, e-mail ou numéro |
+| [`client-import.ts`](src/lib/client-import.ts) | La lecture d'Outlook (CSV), de l'agenda (.ics), d'une liste de noms et du tableau à compléter, et le rapprochement avec les fiches existantes |
+| [`written-report.ts`](src/lib/written-report.ts) | Le dossier écrit : le modèle de Florie, ses notes de lecture, la mise en forme |
+
+Côté serveur, [`fiches.php`](public/api/fiches.php) lit et écrit les fiches
+pour [`clients.php`](public/api/clients.php),
+[`invitations.php`](public/api/invitations.php) et
+[`desinscription.php`](public/api/desinscription.php). Aucun texte de message
+n'est écrit à la place de Florie : les trois messages de départ n'ont qu'un
+titre, et le modèle du dossier écrit ne contient que la place de ses notes.
+
+Les vues rarement ouvertes (import, messages, dossier écrit) attendent dans un
+`<template>` et ne sont montées qu'à leur première ouverture : la page de
+connexion reste en EcoIndex A.
 
 ## Structure
 

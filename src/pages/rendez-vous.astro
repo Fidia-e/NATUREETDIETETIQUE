@@ -16,9 +16,8 @@ const expect = [
   description="Quinze minutes en visio, sans frais ni engagement, pour savoir si cette démarche correspond à ce que vous cherchez."
 >
   <PageHero
-    eyebrow="Rendez-vous découverte"
-    title="Quinze minutes, offertes"
-    lead="Pas une consultation, pas un argumentaire. Un échange court pour savoir si ce que je propose correspond à ce que vous cherchez."
+    title="Quinze minutes offertes"
+    lead="Un échange court, en visio, pour savoir si ce que je propose correspond à ce que vous cherchez."
   />
 
   <section class="section">
@@ -41,9 +40,8 @@ const expect = [
             <div class="booking__fallback">
               <h2>La réservation en ligne arrive bientôt</h2>
               <p>
-                Le calendrier n'est pas encore raccordé. En attendant, le plus
-                simple est d'appeler ou d'écrire : je donne les créneaux
-                disponibles immédiatement.
+                Le calendrier n'est pas encore raccordé. En attendant, appelez ou
+                écrivez : je donne les créneaux disponibles immédiatement.
               </p>
               <div class="booking__fallback-actions">
                 <a class="button button--primary" href={`tel:${contact.phoneLink}`}>
@@ -63,11 +61,14 @@ const expect = [
       </div>
 
       <aside class="booking__aside">
+        <div>
         <h2 class="booking__aside-title">Ce qui va se passer</h2>
-        <ol class="booking__steps">
+        <ol class="ruled">
           {expect.map((step) => <li>{step}</li>)}
         </ol>
+        </div>
 
+        <div>
         <h2 class="booking__aside-title">Vous préférez commencer seul ?</h2>
         <p class="booking__pitch">
           Le bilan en ligne prend trois minutes et vous donne un compte rendu
@@ -76,6 +77,7 @@ const expect = [
         <a class="button button--ghost booking__cta" href="/bilan/">
           Faire le bilan
         </a>
+        </div>
       </aside>
     </div>
   </section>
@@ -122,14 +124,6 @@ const expect = [
     gap: var(--space-lg);
   }
 
-  .booking__fallback {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-lg);
-    box-shadow: var(--shadow-sm);
-  }
-
   .booking__fallback h2 {
     font-size: var(--text-2xl);
   }
@@ -159,44 +153,22 @@ const expect = [
   }
 
   .booking__aside {
-    background: var(--color-surface-alt);
-    border-radius: var(--radius-md);
-    padding: var(--space-md);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+    gap: var(--space-lg) var(--space-xl);
   }
 
   .booking__aside-title {
-    font-size: var(--text-sm);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-green-leaf);
-    margin-bottom: var(--space-sm);
-  }
-
-  .booking__aside-title ~ .booking__aside-title {
-    margin-top: var(--space-lg);
-  }
-
-  .booking__steps {
-    padding-left: 1.2rem;
-    display: grid;
-    gap: var(--space-xs);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .booking__steps::marker {
-    color: var(--color-gold);
+    font-size: var(--text-xl);
+    margin-bottom: var(--space-xs);
   }
 
   .booking__pitch {
-    font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
 
   .booking__cta {
     margin-top: var(--space-sm);
-    padding: 0.55rem 1.1rem;
-    font-size: var(--text-sm);
   }
 
   @media (max-width: 60rem) {

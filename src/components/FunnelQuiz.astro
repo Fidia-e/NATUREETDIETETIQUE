@@ -142,7 +142,6 @@ import { practitioner } from '../config';
 
   <!-- Derniere etape : le compte rendu -->
   <section class="report" data-funnel-report hidden tabindex="-1">
-    <p class="eyebrow">Votre compte rendu</p>
     <h2 class="report__title" data-report-title></h2>
     <p class="report__intro" data-report-intro></p>
 
@@ -174,7 +173,7 @@ import { practitioner } from '../config';
       <p class="report__invite">
         J'aimerais en discuter avec vous.{' '}
         <a href="/rendez-vous/">Choisissez un créneau de 15 minutes en visio</a>&nbsp;:
-        c'est offert et sans engagement. J'aimerais simplement vous connaître,
+        c'est offert et sans engagement. J'aimerais vous connaître,
         comprendre ce que vous vivez et ce dont vous avez besoin.
       </p>
       <p class="report__signature">À très bientôt,<br />{practitioner.firstName}</p>
@@ -264,7 +263,6 @@ import { practitioner } from '../config';
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     padding: var(--space-lg);
-    box-shadow: var(--shadow-md);
   }
 
   .funnel__counter {
@@ -288,11 +286,7 @@ import { practitioner } from '../config';
     height: 100%;
     width: 0;
     border-radius: inherit;
-    background: linear-gradient(
-      90deg,
-      var(--color-green-leaf),
-      var(--color-green-deep)
-    );
+    background: var(--color-green-deep);
     transition: width var(--transition);
   }
 
@@ -441,7 +435,7 @@ import { practitioner } from '../config';
   .report__flag {
     margin-top: var(--space-md);
     padding: var(--space-sm) var(--space-md);
-    background: var(--color-gold-wash);
+    background: var(--color-surface-alt);
     border-radius: var(--radius-md);
     font-size: var(--text-sm);
   }
@@ -469,7 +463,6 @@ import { practitioner } from '../config';
 
   .report__solution .report__signature {
     font-family: var(--font-display);
-    font-style: italic;
     color: var(--color-green-deep);
   }
 
@@ -604,11 +597,11 @@ import { practitioner } from '../config';
   }
 
   .funnel .report__level[data-level='moyen'] {
-    color: #a9760a;
+    color: #8a5f06;
   }
 
   .funnel .report__level[data-level='faible'] {
-    color: var(--color-green-leaf);
+    color: var(--color-green-deep);
   }
 
   .funnel .report__meter {
@@ -623,11 +616,7 @@ import { practitioner } from '../config';
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(
-      90deg,
-      var(--color-green-leaf),
-      var(--color-gold)
-    );
+    background: var(--color-green-deep);
   }
 
   .funnel .report__axis p {

@@ -41,11 +41,18 @@ export function noteDe(score) {
   return 'G';
 }
 
-/** Compte les elements d'un document, scripts et commentaires exclus. */
+/**
+ * Compte les elements d'un document, scripts et commentaires exclus.
+ *
+ * Le contenu d'un <template> n'est pas compte : le navigateur le garde hors
+ * du document, et l'EcoIndex mesure en ligne (document.getElementsByTagName)
+ * ne le voit pas non plus. La balise <template> elle-meme compte.
+ */
 export function compterNoeuds(html) {
   const sansScript = html
     .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '');
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, '<template></template>');
   const balises = sansScript.match(/<([a-zA-Z][a-zA-Z0-9-]*)\b/g) ?? [];
   return balises.length;
 }

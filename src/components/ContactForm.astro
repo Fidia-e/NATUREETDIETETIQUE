@@ -102,7 +102,6 @@ const sujets = [
     border: 1px solid var(--color-hairline);
     border-radius: var(--radius-md);
     padding: var(--space-lg);
-    box-shadow: var(--shadow-sm);
   }
 
   .contact-form__grid {
@@ -123,7 +122,7 @@ const sujets = [
   }
 
   .field abbr {
-    color: var(--color-gold);
+    color: var(--color-green-deep);
     text-decoration: none;
   }
 
@@ -213,7 +212,11 @@ const sujets = [
 </style>
 
 <script>
+  import { enhanceSelects } from '../lib/custom-select';
+
   const form = document.querySelector<HTMLFormElement>('[data-contact]');
+  // Le sujet : un select a la charte, jamais celui du systeme
+  if (form) enhanceSelects(form);
 
   if (form) {
     const status = form.querySelector<HTMLElement>('[data-contact-status]')!;

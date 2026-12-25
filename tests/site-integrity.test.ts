@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { transform } from 'lightningcss';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { mesurer, noteDe } from '../scripts/ecoindex.mjs';
+import { compterNoeuds, mesurer, noteDe } from '../scripts/ecoindex.mjs';
 import { contact, ecoIndex, practitioner } from '../src/config';
 
 /**
@@ -533,14 +533,18 @@ describe('charte appliquee', () => {
   it('plafonne les grilles pour ne pas laisser de carte orpheline', () => {
     // .grid--2 : deux colonnes au plus, quatre ateliers font deux paires
     expect(css).toMatch(/\.grid--2\{[^}]*calc\(\(100% - var\(--space-lg\)\) \/ 2\)/);
-    // Les six signes de l'accueil : trois colonnes au plus, deux lignes pleines
-    expect(css).toMatch(/\.signals__list(?:\[[^\]]*\])?\{[^}]*\/ 3\)/);
+    // Les six signes de l'accueil sont une liste a filets, plus une grille
+    // de cartes [Fidia, 2026-12-25, les vingt tics].
+    expect(pageFor('/')!.html).toMatch(/<ul class="ruled signals__list"/);
+    expect(css).not.toMatch(/\.signals__list(?:\[[^\]]*\])?\{[^}]*grid-template-columns/);
   });
 
-  it('ecrit le chiffre de l’eau dans le serif des titres', () => {
-    const rule = css.match(/\.water__stat(?:\[[^\]]*\])? strong(?:\[[^\]]*\])?\{([^}]*)\}/)?.[1] ?? '';
-    expect(rule).toMatch(/font-family:var\(--font-display\)/);
-    expect(rule).not.toMatch(/font-style:italic/);
+  /*
+   * Le grand « 70 % » pose dans une goutte repetait le titre juste a cote :
+   * il est parti avec les autres decors [Fidia, 2026-12-25].
+   */
+  it('ne met plus le chiffre de l’eau en vitrine', () => {
+    expect(pageFor('/')!.html).not.toContain('water__stat');
   });
 
   /*
@@ -641,6 +645,16 @@ describe('sobriete numerique', () => {
         `${page} tombe a ${m.score} (${m.note}), sous la note ${ecoIndex.grade} affichee en pied de page`
       ).toBeGreaterThan(seuil);
     }
+  });
+
+  /*
+   * Les vues de l'espace que Florie ouvre rarement attendent dans un
+   * <template> [2026-12-16] : le navigateur ne les met dans le document qu'a
+   * l'ouverture, et la mesure ne les compte pas avant, comme en ligne.
+   */
+  it('compte les elements comme le navigateur, sans le contenu des <template>', () => {
+    expect(compterNoeuds('<main><p>a</p><script>x = "<b>"</script><!-- <i> --></main>')).toBe(2);
+    expect(compterNoeuds('<main><template><div><p>a</p></div></template><p>b</p></main>')).toBe(3);
   });
 
   it('annonce une note coherente avec le pire score mesure', () => {
@@ -994,18 +1008,13 @@ describe('le filtre du blog', () => {
    * rendre le masquage explicite.
    */
   /*
-   * Une carte doit avoir la meme taille qu'on en affiche une ou quatre.
-   * `auto-fit`, le defaut de la grille a trois colonnes, effondre les
-   * colonnes vides : apres un filtrage, l'unique article restant s'etirait
-   * sur toute la largeur.
+   * Un article doit avoir la meme taille qu'on en affiche un ou quatre. Les
+   * articles sont desormais des lignes, une par article : aucune colonne ne
+   * peut plus s'effondrer apres un filtrage.
    */
-  it('garde la largeur des colonnes quand le filtre n\u2019en laisse qu\u2019une', () => {
-    const regle = (css.match(/\.posts[^{},]*\{[^}]*grid-template-columns[^}]*\}/g) ?? [])
-      .filter((r) => !r.includes('__'));
-
-    expect(regle.length, 'aucune colonne definie pour .posts').toBeGreaterThan(0);
-    expect(regle.join('')).toContain('auto-fill');
-    expect(regle.join('')).not.toContain('auto-fit');
+  it('range les articles en lignes, sans colonnes a redistribuer', () => {
+    expect(pageFor('/blog/')!.html).toMatch(/class="ruled posts"/);
+    expect(css).not.toMatch(/\.posts(?:\[[^\]]*\])?\{[^}]*grid-template-columns/);
   });
 
   it('masque vraiment les articles filtres malgre le display d\u2019auteur', () => {
@@ -1429,7 +1438,7 @@ describe('le referencement', () => {
       it('relie son autrice et oriente vers une page du cabinet', () => {
         expect(html()).toMatch(/href="\/mon-histoire\/" rel="author"/);
         expect(html()).toMatch(
-          /class="button button--gold"[^>]*href="\/(bilan|accompagnement|ateliers|rendez-vous)\/"/
+          /class="button button--primary"[^>]*href="\/(bilan|accompagnement|ateliers|rendez-vous)\/"/
         );
       });
 
@@ -1520,6 +1529,94 @@ describe('les bordures', () => {
       return thick || colored;
     });
     expect(offenders).toEqual([]);
+  });
+});
+
+/*
+ * Les vingt tics qui trahissent un site fait par l'IA [Fidia, 2026-12-25,
+ * « bannir ces tics de TOUS les projets »]. On lit ce qui part chez le
+ * visiteur : le HTML construit, et le CSS avant minification.
+ */
+describe('les vingt tics', () => {
+  const plainCss = () => shippedCss.replace(/\/\*[\s\S]*?\*\//g, '');
+  const visibleText = (html: string) =>
+    html
+      .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&#39;|’/g, "'")
+      .replace(/\s+/g, ' ');
+
+  /*
+   * Les phrases de Florie ne se retouchent pas : elles sont citees ici mot
+   * pour mot, et retirees du texte avant la recherche. Un mot piege ajoute
+   * ailleurs fait donc tomber le test.
+   */
+  const florieWords = [
+    'Les repas sont simples et denses',
+    'trois desserts simples et gourmands',
+    'puissent réellement gagner en confiance',
+    'authentiquement riche en fibres',
+    'du vrai beurre',
+    // « du simple au double » est une locution, pas un qualificatif
+    'du simple au double',
+  ];
+
+  it('n’ecrit ni fleche, ni point median, ni etincelle', () => {
+    for (const page of pages) {
+      const labels = [...page.html.matchAll(/(?:aria-label|alt|title|placeholder|content)="([^"]*)"/g)]
+        .map((m) => m[1])
+        .join(' ');
+      const found = `${visibleText(page.html)} ${labels}`.match(/.{0,30}[→←➔➜✨✦★·].{0,20}/g);
+      // L'espace de travail de Florie garde ses reperes d'etat : non visite
+      if (page.url === '/admin/') continue;
+      expect(found, page.url).toBeNull();
+    }
+  });
+
+  it('n’emploie aucun mot de remplissage hors des phrases de Florie', () => {
+    const filler =
+      /(?<![\p{L}])(vrai|vraie|vrais|vraies|vraiment|simple|simples|simplement|facile|faciles|facilement|réellement|authentique|authentiquement|il suffit|sans effort)(?![\p{L}])/giu;
+    for (const page of pages) {
+      if (page.url === '/admin/') continue;
+      let text = visibleText(page.html);
+      for (const phrase of florieWords) text = text.split(phrase).join(' ');
+      expect(text.match(filler), page.url).toBeNull();
+    }
+  });
+
+  it('ne pose ni surtitre, ni apparition au defilement', () => {
+    for (const page of pages) {
+      expect(page.html, page.url).not.toMatch(/class="[^"]*\b(eyebrow|kicker|surtitre|overline)\b/);
+      expect(page.html, page.url).not.toMatch(/data-reveal|class="[^"]*\breveal\b/);
+    }
+    expect(plainCss()).not.toMatch(/\.eyebrow|data-reveal|animation-timeline:\s*view|text-transform:\s*uppercase/);
+  });
+
+  it('n’envoie ni degrade, ni flou, ni fond creme', () => {
+    expect(plainCss()).not.toMatch(/(linear|radial|conic)-gradient\(/);
+    expect(plainCss()).not.toMatch(/blur\(/);
+    expect(plainCss()).toMatch(/--color-bg:\s*#ffffff/i);
+    expect(plainCss()).not.toMatch(/gold-wash/);
+  });
+
+  it('n’imite pas la bordure de gauche avec une ombre interieure', () => {
+    expect(plainCss()).not.toMatch(/box-shadow:\s*inset/);
+  });
+
+  it('ne met aucun mot en italique dans un titre', () => {
+    for (const page of pages) {
+      expect(page.html, page.url).not.toMatch(/<h[1-3]\b[^>]*>(?:(?!<\/h[1-3]>)[\s\S])*<(em|i)\b/);
+    }
+  });
+
+  it('ne numerote aucun titre d’article ni aucune etape', () => {
+    for (const page of pages) {
+      // L'envoi d'un message, dans l'espace de Florie, est une suite ordonnee
+      if (page.url === '/admin/') continue;
+      expect(page.html, page.url).not.toMatch(/<h[1-3]\b[^>]*>\s*\d{1,2}[.)]\s/);
+      expect(visibleText(page.html), page.url).not.toMatch(/(?<![\d ,:/.-])\s0[1-9]\s(?=[A-ZÀ-Ý])/);
+    }
   });
 });
 
