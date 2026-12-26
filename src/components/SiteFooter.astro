@@ -36,7 +36,7 @@ const parcours = [
     </div>
   </div>
 
-  {/* L'ancrage visuel : la baseline gravee dans le fond, qui deborde */}
+  {/* L'ancrage visuel : la baseline gravee dans le fond, entiere */}
   <p class="footer__wordmark" aria-hidden="true">{site.tagline}</p>
 
   <div class="footer__bar">
@@ -136,7 +136,9 @@ const parcours = [
       calc(var(--wordmark-gap) + 0.122em);
     font-family: var(--font-display);
     font-style: italic;
-    font-size: clamp(3rem, 11vw, 9rem);
+    /* La phrase mesure 10,29 em : 9 vw la posent a 93 % de la largeur, a
+       toutes les tailles. A 11 vw, « jour » sortait de l'ecran. */
+    font-size: min(9vw, 9rem);
     line-height: 1;
     letter-spacing: -0.03em;
     text-align: center;
@@ -186,16 +188,6 @@ const parcours = [
   }
 
   @media (max-width: 46rem) {
-    /*
-     * Sur grand ecran la baseline deborde volontairement de part et d'autre.
-     * Sur telephone elle doit tenir entiere : la phrase mesure 10,29 em, donc
-     * 9 vw la posent a 93 % de la largeur. Pas de plancher en rem ici, il
-     * reprendrait le dessus et la ferait deborder.
-     */
-    .footer__wordmark {
-      font-size: 9vw;
-    }
-
     .footer__meta {
       flex-direction: column;
     }
