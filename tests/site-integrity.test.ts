@@ -621,6 +621,27 @@ describe('le schema cellulaire', () => {
     expect(html.indexOf('id="cellules"')).toBeLessThan(html.indexOf('id="balancetest"'));
   });
 
+  /*
+   * L'echelle va du vert au rouge, et 25:1 s'ecrit en rouge [Fidia,
+   * 2026-12-26]. Ce degrade porte un sens : c'est le seul du site, le CSS
+   * n'en envoie toujours aucun (voir « les vingt tics »).
+   */
+  it('colore la jauge du vert au rouge, et 25:1 en rouge', () => {
+    for (const url of ['/', '/le-chiffre/']) {
+      const html = pageFor(url)!.html;
+      const stops = [...html.matchAll(/stop-color="(#[0-9A-F]{6})"/g)].map((m) => m[1]);
+      expect(stops, url).toEqual(['#599E33', '#FAB311', '#E8731A', '#C62828']);
+      expect(html, url).toMatch(/fill="#B71C1C"[^>]*>25:1</);
+      expect(html, url).toMatch(/fill="#B71C1C"[^>]*>\s*Souvent observé : 25:1 ou plus/);
+    }
+  });
+
+  // La phrase mesure 10,29 em : au-dela de 9,7 vw, « jour » sort de l'ecran
+  it('laisse la phrase du pied de page tenir en entier', () => {
+    const sizes = [...css.matchAll(/\.footer__wordmark(?:\[[^\]]*\])?\{[^}]*font-size:([^;}]+)/g)].map((m) => m[1]);
+    expect(sizes).toEqual(['min(9vw,9rem)']);
+  });
+
   // Ce qu'on observe avant un reequilibrage : 25:1 ou plus [Fidia, 2026-12-03]
   it('situe le rapport souvent observe a 25:1 ou plus, sur l\u2019accueil et l\u2019entonnoir', () => {
     for (const url of ['/', '/le-chiffre/']) {

@@ -7,6 +7,10 @@
  * Ce qu'on observe avant un reequilibrage, c'est 25:1 ou plus [Fidia,
  * 2026-12-03] : l'echelle va donc de 3:1 a 25:1, et le repere se pose au
  * bout. De 3 a 25, chaque point vaut 360 / 22 unites de la barre.
+ *
+ * Le passage du vert au rouge n'est pas un decor : il dit ou l'on est bien et
+ * ou il faut faire attention [Fidia, 2026-12-26, « vert, jaune, orange,
+ * rouge, et mettre 25:1 en rouge »].
  */
 ---
 
@@ -17,12 +21,21 @@
       Souvent observé avant un rééquilibrage : 25 pour 1 ou plus
     </title>
 
-    <rect x="20" y="52" width="360" height="18" rx="9" fill="#D9E2D7"></rect>
+    <defs>
+      <linearGradient id="gauge-track" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="8%" stop-color="#599E33"></stop>
+        <stop offset="38%" stop-color="#FAB311"></stop>
+        <stop offset="68%" stop-color="#E8731A"></stop>
+        <stop offset="96%" stop-color="#C62828"></stop>
+      </linearGradient>
+    </defs>
+
+    <rect x="20" y="52" width="360" height="18" rx="9" fill="url(#gauge-track)"></rect>
 
     <g font-size="13" font-weight="700" fill="#5F6B64">
       <text x="20" y="42">3:1</text>
       <text x="216" y="42" text-anchor="middle">15:1</text>
-      <text x="380" y="42" text-anchor="end">25:1</text>
+      <text x="380" y="42" text-anchor="end" fill="#B71C1C">25:1</text>
     </g>
 
     <g>
@@ -33,12 +46,12 @@
     </g>
 
     <g>
-      <line x1="372" y1="46" x2="372" y2="76" stroke="#8A7671" stroke-width="3" stroke-linecap="round"></line>
-      <text x="380" y="98" text-anchor="end" font-size="13" font-weight="700" fill="#8A7671">
+      <line x1="372" y1="46" x2="372" y2="76" stroke="#7F1010" stroke-width="3" stroke-linecap="round"></line>
+      <text x="380" y="98" text-anchor="end" font-size="13" font-weight="700" fill="#B71C1C">
         Souvent observé : 25:1 ou plus
       </text>
-      <text x="380" y="116" text-anchor="end" font-size="12" fill="#8A7671">
-        avant un rééquilibrage
+      <text x="380" y="116" text-anchor="end" font-size="12" fill="#B71C1C">
+        Attention, zone à rééquilibrer
       </text>
     </g>
   </svg>
