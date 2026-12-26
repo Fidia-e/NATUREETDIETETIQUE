@@ -626,6 +626,31 @@ describe('le schema cellulaire', () => {
    * 2026-12-26]. Ce degrade porte un sens : c'est le seul du site, le CSS
    * n'en envoie toujours aucun (voir « les vingt tics »).
    */
+  // Un survol ne rend jamais un texte illisible [Fidia, 2026-12-26]
+  it('garde les textes lisibles au survol', () => {
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      selector: m[1].replace(/\[data-astro-cid-[^\]]+\]/g, '').trim(),
+      body: m[2],
+    }));
+    // Le vert feuille tombe a 3,3:1 sur le blanc : jamais en couleur de texte
+    const pale = rules.filter(
+      (r) => r.selector.includes(':hover') && /(^|;)color:var\(--color-green-leaf\)/.test(r.body)
+    );
+    expect(pale.map((r) => r.selector)).toEqual([]);
+
+    // Une section qui recolore un bouton doit aussi redire son survol, sinon
+    // sa couleur au repos l'emporte sur celle du survol
+    const recolored = rules.filter(
+      (r) => /\s\.button--[a-z]+$/.test(r.selector) && /(^|;)color:/.test(r.body)
+    );
+    expect(recolored.length).toBeGreaterThan(0);
+    for (const { selector } of recolored) {
+      const hover = rules.find((r) => r.selector === `${selector}:hover`);
+      expect(hover?.body, selector).toMatch(/background(-color)?:/);
+      expect(hover?.body, selector).toMatch(/(^|;)color:/);
+    }
+  });
+
   it('colore la jauge du vert au rouge, et 25:1 en rouge', () => {
     for (const url of ['/', '/le-chiffre/']) {
       const html = pageFor(url)!.html;

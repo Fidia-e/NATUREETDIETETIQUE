@@ -241,8 +241,9 @@ a {
   text-underline-offset: 0.2em;
 }
 
+/* Le lien fonce au survol : en vert feuille il tombait a 3,3:1 sur le blanc */
 a:hover {
-  color: var(--color-green-leaf);
+  color: var(--color-green-deep-dark);
 }
 
 /*
