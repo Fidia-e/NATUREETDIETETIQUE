@@ -649,6 +649,10 @@ describe('le schema cellulaire', () => {
       expect(hover?.body, selector).toMatch(/background(-color)?:/);
       expect(hover?.body, selector).toMatch(/(^|;)color:/);
     }
+
+    // L'encre brune passe pour du noir en aplat : elle n'est pas un fond
+    const inkFill = rules.filter((r) => /background(-color)?:var\(--color-gold-ink\)/.test(r.body));
+    expect(inkFill.map((r) => r.selector)).toEqual([]);
   });
 
   it('colore la jauge du vert au rouge, et 25:1 en rouge', () => {
