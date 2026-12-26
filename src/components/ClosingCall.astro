@@ -70,6 +70,16 @@ const { title, text, label, href, second } = Astro.props;
     border-color: var(--color-gold-ink);
   }
 
+  /*
+   * Le survol se redit ici : la regle du dessus, plus precise que celle du
+   * bouton, gardait le texte brun sur le fond devenu vert [Fidia, 2026-12-26,
+   * « fais gaffe aux hovers »].
+   */
+  .closing .button--ghost:hover {
+    background: var(--color-gold-ink);
+    color: #ffffff;
+  }
+
   /* L'anneau de focus dore disparaitrait sur ce fond */
   .closing a:focus-visible {
     outline-color: var(--color-gold-ink);
